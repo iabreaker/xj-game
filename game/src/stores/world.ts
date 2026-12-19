@@ -161,7 +161,7 @@ export const useWorldStore = defineStore('world', {
         return true;
       }
       const p = usePlayerStore();
-      const started = (p.year || 1) > 1 || Object.keys(p.questProgress || {}).length > 0;
+      const started = !!p.wangyue || (p.year || 1) > 1 || Object.keys(p.questProgress || {}).length > 0;
       if (started) return false;
       this.track = track;
       setTrackRuntime(track);          // 同步模块级运行时（分流点据此判断）

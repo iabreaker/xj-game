@@ -94,7 +94,7 @@ function checkConditionalStep(step: QuestStep): boolean | undefined {
 export const useQuestStore = defineStore('quest', {
   getters: {
     hasFamilyMain(): boolean {
-      return hasFamilyMain(useWorldStore().track, usePlayerStore().faction ?? 'lijia');
+      return !usePlayerStore().wangyue && hasFamilyMain(useWorldStore().track, usePlayerStore().faction ?? 'lijia');
     },
     /** 进行中任务（含当前步骤索引） */
     activeList(): { quest: Quest; stepIdx: number }[] {
@@ -106,6 +106,7 @@ export const useQuestStore = defineStore('quest', {
     /** 可接取任务：仅支线（主线自动接取，不混入手动列表；隐藏/彩蛋不进入） */
     availableList(): Quest[] {
       const player = usePlayerStore();
+      if (player.wangyue) return [];
       return ALL_QUESTS.filter(q => {
         // V3.22（P0-②）：隐藏支线 / 彩蛋也可接——但**必须满足触发条件**（白给不算隐藏）。
         //   此前只放 `type==='side'` ⇒ 隐藏类虽在 ALL_QUESTS 里却永不可接（已第五次「配而不用」）。
@@ -126,6 +127,7 @@ export const useQuestStore = defineStore('quest', {
     /** V3.4（T-004）：当前主线目标（进行中的主线任务，或按篇章顺序下一个待接主线） */
     mainLine(): { quest: Quest; stepIdx: number } | null {
       const player = usePlayerStore();
+      if (player.wangyue) return null;
       // 进行中的主线
       for (const qid of Object.keys(player.questProgress)) {
         const q = getQuest(qid);
@@ -186,6 +188,7 @@ export const useQuestStore = defineStore('quest', {
 
     /** 接取任务 */
     accept(questId: string): boolean {
+      if (usePlayerStore().wangyue) return false;
       const player = usePlayerStore();
       const quest = getQuest(questId);
       if (!quest) return false;

@@ -1,14 +1,17 @@
 <template>
   <div class="xuanjian-game">
-    <TopBar v-if="!showTitle" @page="onPageChange" />
-    <div class="main" v-if="!showTitle">
+    <WangyuePanel v-if="!showTitle && player.wangyue" :key="chapterInstance"
+      :saved="chapterSaved" @checkpoint="saveChapter" @slots="openSaveSlots"
+      @restore="restoreCode" @title="returnTitle" />
+    <TopBar v-if="!showTitle && !player.wangyue" @page="onPageChange" />
+    <div class="main" v-if="!showTitle && !player.wangyue">
       <SideBar />
       <div class="content">
         <component :is="currentView" @action="onAction" />
       </div>
     </div>
-    <BottomNav v-if="!showTitle" :page="currentPage" @page="onPageChange" />
-    <TitleScreen v-if="showTitle" @start="startGame" @continue="continueGame" />
+    <BottomNav v-if="!showTitle && !player.wangyue" :page="currentPage" @page="onPageChange" />
+    <TitleScreen v-if="showTitle" @start="startGame" @continue="continueGame" @resume="resumeChapter" @restore="restoreCode" />
 
     <!-- 游戏内Modal弹窗（替代浏览器alert）——V3.4 统一走模态栈，仅栈顶渲染 -->
     <GameModal v-if="modal.show && isTopModal('game')" :title="modal.title" :message="modal.message" :options="modal.options" @close="closeModal" @select="onModalSelect" />
@@ -35,10 +38,10 @@
     <ToastBox :toasts="toasts" />
 
     <!-- V3.9：推演中事件流（右上角——自动流动/闭关推演期间的事件不打断视野） -->
-    <AutoFeed v-if="!showTitle" />
+    <AutoFeed v-if="!showTitle && !player.wangyue" />
 
     <!-- V2.12 开发者修改器（URL ?dev=1 或 localStorage xj_dev=1 开启） -->
-    <DevPanel />
+    <DevPanel v-if="!player.wangyue" />
   </div>
 </template>
 
@@ -50,7 +53,11 @@ import BottomNav from './components/BottomNav.vue';
 import TitleScreen from './components/TitleScreen.vue';
 // V3.26（阶段 D / D1）：世界轨道（默认剧本）
 import { DEFAULT_TRACK, type Track } from './engine/track';
-import { startNewGame } from './engine/new_game';
+import WangyuePanel from './components/WangyuePanel.vue';
+import { checkpoint, readChapter } from './engine/chapter_saves';
+import { importSaveCode } from './engine/save';
+import { applySnapshot } from './engine/snapshot';
+import { startNewGame, type Opening } from './engine/new_game';
 import DialogueModal from './components/DialogueModal.vue';
 import ToastBox from './components/ToastBox.vue';
 import GameModal from './components/GameModal.vue';
@@ -109,6 +116,54 @@ const event = useEventStore();
 const quest = useQuestStore();
 
 const showTitle = ref(true);
+const chapterInstance = ref(0);
+const chapterSaved = ref(false);
+let chapterKey = '';
+function saveChapter() {
+  const key = checkpoint(chapterKey);
+  chapterSaved.value = !!key;
+  if (key) chapterKey = key;
+}
+function resumeChapter(key: string) {
+  const r = applySnapshot(readChapter(key));
+  if (!r.ok) return showModal('读档失败', r.msg);
+  onSaveLoaded(r.msg, r);
+  chapterKey = key;
+  chapterSaved.value = true;
+}
+function restoreCode() {
+  showPrompt('恢复存档', '粘贴 XJ1 存档码', code => {
+    const snap = importSaveCode(code.trim());
+    if (!snap) return showModal('恢复失败', '请检查存档码是否完整。');
+    const r = applySnapshot(snap);
+    if (!r.ok) return showModal('恢复失败', r.msg);
+    onSaveLoaded(r.msg, r);
+  }, 'XJ1.…', '恢复');
+}
+function clearSessionUI() {
+  closeAllModals();
+  dialogue.active = modal.show = prompt.show = ff.show = shop.show = savePanel.show = false;
+  modal.callback = prompt.onConfirm = null;
+  currentPage.value = 'stream';
+  toasts.length = 0;
+  endingShown.value = false;
+  chapterKey = '';
+  chapterSaved.value = false;
+  chapterInstance.value++;
+}
+function returnTitle() {
+  const leave = () => {
+    time.pause();
+    clearSessionUI();
+    event.hydrateRuntime();
+    showTitle.value = true;
+  };
+  if (player.wangyue && !chapterSaved.value) {
+    showModal('返回标题', '本局尚未在此设备单独保存。可以先用存档码备份。', [
+      { id: 'cancel', text: '留下' }, { id: 'leave', text: '返回标题' },
+    ], id => { if (id === 'leave') leave(); });
+  } else leave();
+}
 /**
  * V3.22（A3-3）：**首屏改为事件流**——本作主轴从「场景驱动」切换为「推演驱动」
  * （用户意见 1：走推演 + 支线；1.6：事件页作为主页面）。
@@ -162,8 +217,7 @@ function closeSaveSlots() {
  *   在已有存档上再跑一遍就是 V3.10 测评 BUG-02（主线并行 / 任务状态污染）的成因。
  */
 function onSaveLoaded(msg: string, info?: { legacy: boolean; npcFromArchive: boolean; deferredDropped: string[] }) {
-  closeAllModals();
-  savePanel.show = false;
+  clearSessionUI();
   // NPC 注册表已由 applySnapshot → restoreNPCRuntime 接管；此处只同步组件侧引用与任务处理器
   npcRuntimes.value = getNPCRuntimes() || {};
   quest.init();
@@ -171,7 +225,11 @@ function onSaveLoaded(msg: string, info?: { legacy: boolean; npcFromArchive: boo
   // V3.32（批次1）：读档诊断（旧档兜底 / NPC 重建 / 顺延丢弃）此前只 toast 首行 ⇒ 结构化字段被丢弃。
   //   有诊断信息时展示 applySnapshot 的完整说明（msg 已含全部提示，不另造文案），否则维持首行轻提示。
   const hasDiagnostics = !!info && (info.legacy || !info.npcFromArchive || info.deferredDropped.length > 0);
-  if (hasDiagnostics) showModal('读档提示', msg);
+  if (!player.wangyue && player.realm > 0 && !player.gongfa && player.gongfaLearned.length) {
+    showModal('请核对旧档主修', msg + '\n\n存档里有已学功法，缺少主修记录。请到修炼页点选当时的主修功法，核对后再保存。', [
+      { id: 'go', text: '去核对' }, { id: 'later', text: '稍后' },
+    ], id => { if (id === 'go') onPageChange('cultivation'); });
+  } else if (hasDiagnostics) showModal('读档提示', msg);
   else showToast(msg.split('\n')[0]);
 }
 
@@ -207,16 +265,17 @@ const currentView = computed(() => {
   }
 });
 
-function startGame(name: string, faction: FactionId, track: Track = DEFAULT_TRACK) {
-  closeAllModals();
-  const opening = startNewGame(name, faction, track);
+function startGame(name: string, faction: FactionId, track: Track = DEFAULT_TRACK, mode: Opening = 'classic') {
+  clearSessionUI();
+  const opening = startNewGame(name, faction, track, mode);
   if (!opening) {
     showToast('当前出身与世界轨道不符，请重新选择。');
     return;
   }
   npcRuntimes.value = opening.npcRuntimes;
   showTitle.value = false;
-  showToast(opening.intro);
+  if (player.wangyue) saveChapter();
+  else showToast(opening.intro);
 }
 
 // V2.4 身陨处理（总纲§7.3：求金不成即死）
@@ -438,6 +497,7 @@ function onDialogueSelect(option: DialogueOption) {
  * 判定口径只有 `isTabUnlocked` 一处（底栏只做灰态渲染，不重复判）。
  */
 function onPageChange(page: string) {
+  if (player.wangyue) return;
   if (!isTabUnlocked(page, player.realm)) {
     showToast(lockedHintOf(page) || '此界面尚未开启');
     return;
@@ -514,7 +574,7 @@ onMounted(() => {
     openDialogue, showToast, showModal, showPrompt, currentPage,
     openFastForward, goPage: onPageChange,
     // V3.22（A0-2）：存档面板与读档收尾（TopBar / SaveSlotModal 经全局调用）
-    openSaveSlots, onSaveLoaded,
+    openSaveSlots, onSaveLoaded, returnTitle,
   };
   (window as any).__COMBAT__ = combat;
   window.addEventListener('keydown', onKeydown);

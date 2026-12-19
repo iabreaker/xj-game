@@ -34,6 +34,7 @@
     <!-- V2.7 功法图鉴：查看功法/改换主修 -->
     <div class="scene-card">
       <h3>功法（{{ player.gongfaLearned.length }}部）</h3>
+      <div v-if="player.gongfaLearned.length && !currentGongfa" class="quest-desc">尚未指定主修，请点选下方已学功法。旧档请核对原先道统。</div>
       <div v-if="!player.gongfaLearned.length" style="color:var(--ink-dim);font-size:.85em;">尚未修习功法。李家四部养轮功法于开窍时传授。</div>
       <div v-else class="gongfa-list">
         <div v-for="gid in player.gongfaLearned" :key="gid" class="gongfa-item" :class="{ active: player.gongfa === gid }" @click="equipGongfa(gid)">

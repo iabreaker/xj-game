@@ -49,6 +49,12 @@ import { getScene } from '@/data/scenes';
 
 const INITIAL_PLAYER: PlayerState = {
   id: 'player',
+  wangyue: undefined,
+  // 跨档时由 $reset 清空，且确保实修信息随 Pinia 快照保存。
+  dao: undefined, gongfa: undefined, zhong: undefined, traits: undefined,
+  dead: false, deathReason: undefined, daoHao: undefined,
+  mingshu: undefined, mingshuDao: undefined, xianji: undefined, xianjiSt: undefined,
+  goldType: undefined, goldAnchorDao: undefined, zifuLingwu: false, tuiju: false, kanpo: false,
   name: '李玄真',
   birth: '李家后辈',
   faction: 'lijia',
@@ -213,6 +219,7 @@ export const usePlayerStore = defineStore('player', {
    */
   state: (): PlayerState => ({
     ...INITIAL_PLAYER,
+    equipment: {}, seatPact: {}, daoKnowledge: [],
     inventory: [], spells: [], shentong: [], gongfaLearned: [], log: [], npcRelations: {},
     completedQuests: [], questProgress: {}, npcMemory: {}, npcBonds: {}, intimateOrder: {}, npcSuccessor: {},
     commissionOffers: {}, commissionLog: {}, favorTokens: {},
@@ -340,6 +347,7 @@ export const usePlayerStore = defineStore('player', {
      * 修复BUG：开场事件只有文案无属性变更，导致realm=0凡人永远cultSpeed=0无法修炼
      */
     openLingQiao(withZhong = true) {
+      if (this.wangyue) return;
       if (this.realm >= 1) return;  // 已开窍
       this.realm = 1;               // 胎息·玄景（入门）
       this.minor = 0;
@@ -365,6 +373,7 @@ export const usePlayerStore = defineStore('player', {
 
     /** 学功法（购买/传承/奇遇获得） */
     learnGongfa(gongfaId: string): boolean {
+      if (this.wangyue) return false;
       const g = getGongfa(gongfaId);
       if (!g) return false;
       if (this.gongfaLearned.includes(gongfaId)) {
@@ -387,7 +396,7 @@ export const usePlayerStore = defineStore('player', {
      */
     equipGongfa(gongfaId: string): boolean {
       if (!this.gongfaLearned.includes(gongfaId)) return false;
-      if (this.caiqi && this.realm === 1 && this.gongfa !== gongfaId) {
+      if (this.caiqi && this.realm === 1 && this.gongfa && this.gongfa !== gongfaId) {
         this.addLog('已采气定基，请先完成练气突破。', 'system');
         return false;
       }
@@ -397,7 +406,13 @@ export const usePlayerStore = defineStore('player', {
         this.addLog(`仙基已铸，道统锁定——不可改修异道功法《${g.name}》。`, 'system');
         return false;
       }
+      // A1 及更早版本可能只保存已学列表。补选主修仍须遵守已有的定气记录。
+      if (this.caiqi && this.realm === 1 && (g.taixiOnly || (this.dao && this.dao !== g.dao))) {
+        this.addLog('已定气，请核对可采气且与原道统一致的功法。', 'system');
+        return false;
+      }
       this.gongfa = gongfaId;
+      if (!this.dao) this.dao = g.dao;
       // 筑基前：道统随功法同步（筑基后仙基已锁，dao 不会变——同道功法 dao 相同）
       if (this.realm < 8 && g.dao !== this.dao) {
         this.dao = g.dao;

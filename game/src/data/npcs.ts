@@ -186,7 +186,7 @@ export const NPCS: NPC[] = [
     relationship: 50, stance: 'neutral', location: 'xiuyue_zong',
     schedule: { morning: '青穗峰授课', noon: '藏经阁研读', evening: '会客', night: '修炼' },
     spells: ['jinguang', 'yuehua_jian', 'taiyin_shield'],
-    desc: '青池宗青穗峰主，筑基修士，《元清御雨诀》传人。第5年现身大黎山，收李尺泾为徒。',
+    desc: '青池宗青穗峰主，筑基修士，《元清御雨诀》传人。第8年春来访，收李尺泾为徒。',
     events: ['accept_disciple', 'teach_yuanqing']
   },
   // ===== V2.5 新增：万家（友好，交换阵法传承） =====
@@ -396,6 +396,14 @@ export function getNPCsByLocation(locationId: string): NPC[] {
  * 动态注册NPC（V2.4：NPC婚育系统的新生代、剧情诞生的李玄宣等）
  * 原著依据：第82章李长湖遗腹子李玄宣、后期李渊蛟等新一代
  */
+export function clearDynamicNPCs() {
+  for (let i = NPCS.length - 1; i >= 0; i--) {
+    if (isCanonNPC(NPCS[i].id)) continue;
+    NPC_INDEX.delete(NPCS[i].id);
+    NPCS.splice(i, 1);
+  }
+}
+
 export function registerDynamicNPC(npc: NPC): void {
   if (!NPC_INDEX.has(npc.id)) { NPCS.push(npc); NPC_INDEX.set(npc.id, npc); }
 }

@@ -194,6 +194,7 @@ export const useTimeStore = defineStore('time', {
      *       玩家推演与 NPC 年推进一律走 `advanceMonth`（O(1)，不再逐日循环）。
      */
     advanceDay(opts?: { silent?: boolean }) {
+      if (usePlayerStore().wangyue) return;
       this.day++;
       if (this.day > 30) {
         this.day = 1;
@@ -224,6 +225,7 @@ export const useTimeStore = defineStore('time', {
      * 月/日粒度对玩法无意义（顶栏只显示 年 + 季），故直接定位到下一月月初。
      */
     advanceMonth(opts?: { silent?: boolean }) {
+      if (usePlayerStore().wangyue) return;
       this.day = 1;
       this._rollMonth(opts);
     },
@@ -238,6 +240,7 @@ export const useTimeStore = defineStore('time', {
      * 季度结算：行动力恢复 + 季度岁入 + 自动修炼（推演中）+ 季节事件 + 两次季内见闻。
      */
     advanceSeason(opts?: { silent?: boolean }) {
+      if (usePlayerStore().wangyue) return;
       this.advanceMonths(3, opts);
       const events = useEventStore();
       // 自动修炼不在此处做——季度边界必然触发 onSeasonChange，由它统一结算
@@ -270,6 +273,7 @@ export const useTimeStore = defineStore('time', {
 
     // 推进一年
     advanceYear(opts?: { silent?: boolean }) {
+      if (usePlayerStore().wangyue) return;
       const player = usePlayerStore();
       this.year++;
       player.year = this.year;
@@ -335,6 +339,11 @@ export const useTimeStore = defineStore('time', {
      */
     advanceYears(n: number, opts?: { interruptOnDanger?: boolean }): AdvanceResult {
       const player = usePlayerStore();
+      if (player.wangyue) return {
+        fromYear: this.year, finalYear: this.year, yearsAdvanced: 0, playerAged: 0,
+        lifespanCost: 0, interrupted: true, changes: [], grouped: [], deaths: [],
+        breakthroughs: [], summary: '请先完成正院中的家事。',
+      };
       const years = Math.max(0, Math.floor(n));
       const fromYear = this.year;
 
@@ -494,6 +503,7 @@ export const useTimeStore = defineStore('time', {
      *   · 非静默时：写季节日志 + 触发季节事件
      */
     onSeasonChange(opts?: { silent?: boolean }) {
+      if (usePlayerStore().wangyue) return;
       const player = usePlayerStore();
       player.recoverApQuarterly();
       // V3.9：季度岁入（每季进项虽小，但「挂机也在攒钱」）
@@ -553,6 +563,7 @@ export const useTimeStore = defineStore('time', {
 
     // 自动推演（V3.7：按季 / 按年两档；V3.9：按年走轻量路径，不再逐步重算结算）
     startAuto(speed: Speed) {
+      if (usePlayerStore().wangyue) return;
       this.speed = speed;
       this.inAutoFlow = speed !== 0;
       if (this.autoTimer) clearInterval(this.autoTimer);

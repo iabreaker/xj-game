@@ -5,16 +5,22 @@
       <div class="title-sub">问道 · 第一人称修仙模拟</div>
       <div class="title-version">{{ VERSION_LABEL }} · {{ VERSION_TAGLINE }}</div>
 
-      <div class="intro">
-        你，<b class="hl">李家后辈</b>，被族中长辈唤入祠堂密室。<br />
-        月光之下，那面青灰色铜镜泛起幽光——<br />
-        <b class="hl2">玄珠符种降入丹田，灵窍开启，你踏上了修仙之路。</b><br /><br />
-        玄鉴为镜，你为镜中人。镜照天地，你行天下。
+      <div class="intro" v-if="!showForm">
+        <b class="hl">望月初修 · 序章</b><br />
+        你十三岁那年，眉尺河的芦苇荡里，<br />
+        有一线光从鱼篓底下透出来。
       </div>
 
       <template v-if="!showForm">
         <!-- V3.22（A0-2）：回归玩家不再被迫先开新局（旧流程必须先"开始修仙"再进游戏里恢复，
              新局的新手事件会污染任务状态——V3.10 测评 BUG-02 的诱因）。 -->
+        <div v-if="chapters.length" class="chronicles">
+          <b>望月初修 · 续读</b>
+          <div class="chapter-row" v-for="c in chapters" :key="c.key">
+            <button class="slot-mini-btn" @click="$emit('resume', c.key)">{{ c.label }} · {{ new Date(c.savedAt).toLocaleString() }}</button>
+            <button class="slot-mini-btn" @click="removeEntry(c.key)">{{ removing === c.key ? '确认删除' : '删除' }}</button>
+          </div>
+        </div>
         <button v-if="slots.length" class="start-btn continue-btn" @click="continueLatest">
           继续修仙
         </button>
@@ -27,7 +33,7 @@
           >{{ slotLabel(s.id) }}：{{ s.label }}</button>
         </div>
         <button class="start-btn" :class="{ secondary: slots.length }" @click="showForm = true">开始修仙</button>
-        <div class="tip">小窗可上下滚动查看；进入游戏后随时可在「角色」页查看出身。</div>
+        <button class="slot-mini-btn" @click="$emit('restore')">从 XJ1 存档码恢复</button>
       </template>
 
       <div v-else class="form">
@@ -76,16 +82,25 @@
                 <!-- V3.27（D3）：剧本出身在推演轨道下仍可选，但明确标注（不背主线义务） -->
                 <span v-if="track === 'B' && fc.crossTrackNote" class="route-tag cross">{{ fc.crossTrackNote }}</span>
               </span>
-              <span class="route-desc">{{ fc.desc }}</span>
+              <span class="route-desc">{{ hasFamilyMain(track, fc.id) && mode !== 'classic' ? '随族中长辈在黎泾村办事，尚未测窍。' : fc.desc }}</span>
               <!-- V3.27（D3）：出身三要素（籍贯 / 家世 / 灵根） -->
-              <span class="route-origin">
+              <span v-if="!hasFamilyMain(track, fc.id) || mode === 'classic'" class="route-origin">
                 籍贯：{{ fc.origin.homeland }} ｜ 家世：{{ fc.origin.house }} ｜ 灵根：{{ fc.origin.root }}
               </span>
-              <span class="route-bonus">{{ fc.bonus }}</span>
+              <span v-if="!hasFamilyMain(track, fc.id) || mode === 'classic'" class="route-bonus">{{ fc.bonus }}</span>
             </span>
           </label>
         </div>
 
+        <div v-if="hasFamilyMain(track, faction)" class="route-list">
+          <div class="field-label">从哪里开始</div>
+          <label v-for="opt in modes" :key="opt.id" class="route" :class="{ picked: mode === opt.id }">
+            <input class="route-radio" type="radio" v-model="mode" :value="opt.id" />
+            <span class="route-body"><b class="route-name">{{ opt.label }}</b>
+              <span class="route-desc">{{ opt.desc }}</span>
+            </span>
+          </label>
+        </div>
         <div class="form-actions">
           <!-- V3.26（D1）：二次确认——与「道胎此生一次」同一条告知纪律 -->
           <button v-if="!confirming" class="start-btn" style="flex:1;" @click="start">踏入仙途</button>
@@ -113,6 +128,22 @@ import { TRACKS, TRACK_LIST, DEFAULT_TRACK, hasFamilyMain, type Track } from '..
 import { VERSION_LABEL, VERSION_TAGLINE } from '../version';
 import { listSaves, AUTO_SAVE_SLOT, type SaveSlotMeta } from '../engine/save';
 
+import { chapterList, forgetChapter, hasReadPrologue } from '../engine/chapter_saves';
+import type { Opening } from '../engine/new_game';
+const mode = ref<Opening>('wangyue');
+const modes = [
+  { id: 'wangyue', label: '望月初修 · 序章', desc: '扮演十三岁的旁支少年，亲历拾镜、白事与送别。本次开放至第八年春，测窍前可存档。' },
+  { id: 'recap', label: '快速回顾', desc: '略去过场，三件家事仍由你定夺。' },
+  { id: 'classic', label: '旧版 · 家族主线', desc: '从祠堂开窍开始，沿用旧修行路线。' },
+].filter(opt => opt.id !== 'recap' || hasReadPrologue());
+const chapters = ref(chapterList());
+const removing = ref('');
+function removeEntry(key: string) {
+  if (removing.value !== key) { removing.value = key; return; }
+  forgetChapter(key);
+  removing.value = '';
+  chapters.value = chapterList();
+}
 const showForm = ref(false);
 const name = ref('李玄真');
 const faction = ref<FactionId>('lijia');
@@ -136,7 +167,9 @@ function continueLatest() {
 }
 
 const emit = defineEmits<{
-  (e: 'start', name: string, faction: FactionId, track: Track): void;
+  (e: 'start', name: string, faction: FactionId, track: Track, mode: Opening): void;
+  (e: 'resume', key: string): void;
+  (e: 'restore'): void;
   (e: 'continue', slotId: number): void;
 }>();
 
@@ -149,6 +182,7 @@ const track = ref<Track>(DEFAULT_TRACK);
  */
 const factionOptions = computed(() => templatesForTrack(track.value));
 watch(track, () => {
+  confirming.value = false;
   if (!factionOptions.value.some(f => f.id === faction.value)) {
     faction.value = factionOptions.value[0]?.id ?? 'lijia';
   }
@@ -165,15 +199,19 @@ function start() {
     confirming.value = true;
     return;
   }
-  emit('start', name.value.trim() || '李玄真', faction.value, track.value);
+  emit('start', name.value.trim() || '李玄真', faction.value, track.value, hasFamilyMain(track.value, faction.value) ? mode.value : 'classic');
 }
 function confirmStart() {
   confirming.value = false;
-  emit('start', name.value.trim() || '李玄真', faction.value, track.value);
+  emit('start', name.value.trim() || '李玄真', faction.value, track.value, 'classic');
 }
 </script>
 
 <style scoped>
+.chronicles { max-height: 25vh; overflow: auto; margin: .5rem 0; color: var(--accent); }
+.chapter-row { display: flex; gap: .4rem; margin: .45rem 0; }
+.chapter-row button:first-child { flex: 1; }
+
 /* V3.5：进入页重做——内容可滚动、字号放大、按视窗自适应（小窗压缩不裁切） */
 /* V3.26（D1）：轨道二次确认面板 */
 .track-confirm { width: 100%; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }

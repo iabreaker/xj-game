@@ -23,6 +23,8 @@ import { useTimeStore } from '@/stores/time';
 import { useEventStore, findEventById, type GameEvent } from '@/stores/event';
 import { useWorldStore } from '@/stores/world';
 import { serializeRuntimes, getDynamicNPCs, restoreNPCRuntime } from '@/engine/npc_ai';
+import { validPrologue } from './wangyue';
+import { useCombatStore } from '../stores/combat';
 import { GAME_VERSION } from '@/version';
 
 /** 当前快照格式版本 */
@@ -64,6 +66,7 @@ export function normalizeSnapshot(raw: unknown): GameSnapshot {
 export function slotLabelOf(): string {
   const player = usePlayerStore();
   const time = useTimeStore();
+  if (player.wangyue) return `望月初修 · ${player.name} · 第${time.year}年`;
   return `${player.name} · 第${time.year}年 · ${player.realmDisplay}`;
 }
 
@@ -138,6 +141,19 @@ export function applySnapshot(rawIn: unknown): ApplyResult {
   const event = useEventStore();
 
   const legacy = snap.v === 0;
+  const c = snap.player.wangyue;
+  if (c != null && (!validPrologue(c, snap.player.year) || snap.world?.track !== 'A'
+    || snap.player.faction !== 'lijia' || snap.time?.year !== snap.player.year
+    || snap.time.season !== 0 || snap.time.month !== 1 || snap.time.day !== 1
+    || snap.player.age !== snap.player.year + 12 || !snap.npcRuntimes?.li_changhu
+    || !snap.npcRuntimes.li_chijing || !snap.npcRuntimes.si_yuanbai
+    || Object.keys(snap.player.questProgress ?? {}).length)) {
+    return FAIL('望月初修的版本或进度不匹配，已保留当前游戏。');
+  }
+  time.pause();
+  time.$reset();
+  player.$reset();
+  useCombatStore().$reset();
 
   // ① 玩家状态：逐键**深拷贝替换**（不用 $patch —— 它对嵌套对象是合并，会留下新局残留）
   const p = deep(snap.player) as unknown as Record<string, unknown>;
@@ -158,6 +174,7 @@ export function applySnapshot(rawIn: unknown): ApplyResult {
     (snap.player as unknown as Record<string, never>).factionRuntimes,
   );
 
+  time.year = snap.time?.year ?? snap.player.year ?? 1;
   // ③ NPC 世界：档中有则整体覆写；旧档按全新开局并如实告知
   const npcFromArchive = restoreNPCRuntime(
     snap.npcRuntimes as never,
@@ -188,7 +205,7 @@ export function applySnapshot(rawIn: unknown): ApplyResult {
   // ⑥ 顺延队列回填（存 id，回填失败者如实丢弃，不留空壳）
   const deferredDropped: string[] = [];
   const rebuilt: GameEvent[] = [];
-  for (const id of snap.deferredEventIds || []) {
+  for (const id of c ? [] : snap.deferredEventIds || []) {
     const evt = findEventById(id);
     if (evt) rebuilt.push(evt);
     else deferredDropped.push(id);

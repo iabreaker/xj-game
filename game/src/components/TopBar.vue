@@ -161,8 +161,8 @@ function restore() {
       app?.showModal?.('恢复失败', r.msg);
       return;
     }
+    app?.onSaveLoaded?.(r.msg, r);
     player.addLog(`云存档恢复：${player.name}（第${time.year}年，${player.realmDisplay}）`, 'system');
-    app?.showModal?.('恢复成功', `${r.msg}\n跨设备云存档完成。`);
   }, 'XJ1.……', '恢复');
 }
 </script>

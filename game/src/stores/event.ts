@@ -346,6 +346,7 @@ export const useEventStore = defineStore('event', {
      * @returns 实际触发的事件（未触发为 null）——返回值便于门禁直接断言，不必靠日志反推
      */
     fireRuleFromPool(pool: EventPool): GameEvent | null {
+      if (usePlayerStore().wangyue) return null;
       const player = usePlayerStore();
       const time = useTimeStore();
       const ctx: EventContext = {
@@ -368,6 +369,7 @@ export const useEventStore = defineStore('event', {
 
     // 年度世界事件（NPC自动修炼/突破/离世 + 主线事件 + 势力动态 + 大事件声明）
     triggerYearlyEvent() {
+      if (usePlayerStore().wangyue) return;
       const player = usePlayerStore();
       // 与闭关排期保持一致，自由推演不触发固定年表。
       if (!isTrackB()) {
@@ -538,6 +540,7 @@ export const useEventStore = defineStore('event', {
 
     // 触发事件
     fireEvent(event: GameEvent) {
+      if (usePlayerStore().wangyue) return;
       const time = useTimeStore();
       this.eventLog.unshift({ year: time.year, event });
       // V3.5：事件日志上限——长程推演（百年闭关）下避免无界增长（GDD-11 §7 性能约束）
@@ -586,29 +589,7 @@ export const useEventStore = defineStore('event', {
       // V3.11（NPC-11）口径裁决：GDD-09 §2 年表定为 **XJ3**（「3 | 82 前 | 李长湖遇刺（20岁）」），
       //   与人物卡 deathYear=3 一致；此前事件挂在第 13 年，两处硬数据自相矛盾，现校正为第 3 年。
       if (event.id === 'm13') {
-        const runtimes = getNPCRuntimes();
-        if (runtimes?.li_changhu?.alive) {
-          runtimes.li_changhu.alive = false;
-          runtimes.li_changhu.deathReason = '遇刺身亡';
-        }
-        if (runtimes && !runtimes['li_xuanxuan']) {
-          const xuanxuan: NPC = {
-            id: 'li_xuanxuan', name: '李玄宣', gen: '十世', role: '李长湖遗腹子', gender: '男',
-            realm: 0, minor: 0, dao: 'taiyin', daoName: '太阴', talent: 2, daohui: 3,
-            personality: '温和', likes: ['读书', '族务'], dislikes: ['争斗'],
-            relationship: 70, stance: 'ally', location: 'wangyue_home',
-            desc: '李长湖遗腹子，玄字辈。原著中13岁掌事的嫡系传承。',
-            events: [],
-          };
-          registerDynamicNPC(xuanxuan);
-          runtimes['li_xuanxuan'] = {
-            id: 'li_xuanxuan', realm: 0, minor: 0, xw: 0, age: 0,
-            alive: true, location: 'wangyue_home', locationUntil: 0,
-            breakthroughPending: false, lastBreakthrough: 0, pills: 0,
-            realmCap: 8,   // V3.9：无原著境界记录，按资质（白毫二寸）所许为上限
-          };
-          player.addLog('【新生命】李长湖遗腹子李玄宣诞生，李家嫡系有后。', 'social');
-        }
+        settleChanghu();
       }
 
       // V3.1（需求4.8）：阴司索命——生存判定（正位金性/道行/玄鉴匿迹加成）
@@ -907,4 +888,32 @@ export function findEventById(id: string): GameEvent | undefined {
   const decl = getWorldEventDeclById(id);
   if (decl) return declToEvent(decl);
   return undefined;
+}
+
+/** 交接与新生只处理一次。新章不附带旧 m13 的声望结算。 */
+export function settleChanghu() {
+  const player = usePlayerStore();
+  const runtimes = getNPCRuntimes();
+  if (runtimes?.li_changhu?.alive) {
+    runtimes.li_changhu.alive = false;
+    runtimes.li_changhu.deathReason = '遇刺身亡';
+  }
+  if (runtimes && !runtimes['li_xuanxuan']) {
+    const xuanxuan: NPC = {
+      id: 'li_xuanxuan', name: '李玄宣', gen: '十世', role: '李长湖遗腹子', gender: '男',
+      realm: 0, minor: 0, dao: 'taiyin', daoName: '太阴', talent: 2, daohui: 3,
+      personality: '温和', likes: ['读书', '族务'], dislikes: ['争斗'],
+      relationship: 70, stance: 'ally', location: 'wangyue_home',
+      desc: '李长湖遗腹子，玄字辈。原著中13岁掌事的嫡系传承。',
+      events: [],
+    };
+    registerDynamicNPC(xuanxuan);
+    runtimes['li_xuanxuan'] = {
+      id: 'li_xuanxuan', realm: 0, minor: 0, xw: 0, age: 0,
+      alive: true, location: 'wangyue_home', locationUntil: 0,
+      breakthroughPending: false, lastBreakthrough: 0, pills: 0,
+      realmCap: 8,   // V3.9：无原著境界记录，按资质（白毫二寸）所许为上限
+    };
+    player.addLog('【新生命】李长湖遗腹子李玄宣诞生，李家嫡系有后。', 'social');
+  }
 }

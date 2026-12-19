@@ -7,7 +7,7 @@
 import { isTrackB } from '@/engine/track';
 import { usePlayerStore } from '@/stores/player';
 import { useTimeStore } from '@/stores/time';
-import { getNPC, NPCS, registerDynamicNPC, isCanonNPC, type NPC } from '@/data/npcs';
+import { getNPC, NPCS, clearDynamicNPCs, registerDynamicNPC, isCanonNPC, type NPC } from '@/data/npcs';
 import { obituaryOf, cardMetaOf, lifespanOwnedByCard, allowsRandomDeath, isNpcActive } from '@/data/npc_cards';
 import { SCENES } from '@/data/scenes';
 // V3.28（阶段 D / D4）：程序生成人物的出身模板（数据驱动来路；背景可为空）
@@ -155,7 +155,11 @@ function generationOf(npc: NPC): number {
 }
 
 // 初始化NPC运行时状态
-export function initNPCRuntime(): Record<string, NPCRuntime> {
+export function initNPCRuntime(fresh = false): Record<string, NPCRuntime> {
+  if (fresh) {
+    clearDynamicNPCs();
+    childCounter = 0;
+  }
   const runtime: Record<string, NPCRuntime> = {};
   for (const npc of NPCS) {
     runtime[npc.id] = makeRuntime(npc);
@@ -254,6 +258,8 @@ export function restoreNPCRuntime(
   runtimes?: Record<string, NPCRuntime>,
   dynamicNPCs?: NPC[],
 ): boolean {
+  clearDynamicNPCs();
+  childCounter = 0;
   if (dynamicNPCs?.length) {
     for (const d of dynamicNPCs) registerDynamicNPC(d);
   }
@@ -642,7 +648,8 @@ function yearlyAutoInteract(runtimes: Record<string, NPCRuntime>, year: number):
   const alive = Object.values(runtimes).filter(r => {
     if (!r.alive) return false;
     const n = getNPC(r.id);              // 取一次，避免同一 NPC 重复查表两次
-    return n?.stance !== 'enemy' && n?.gen !== '妖兽';
+    // 旧式裸档可能只留运行态，缺静态人物卡者不参与交互。
+    return !!n && n.stance !== 'enemy' && n.gen !== '妖兽';
   });
   // 按位置分组
   const byLoc: Record<string, NPCRuntime[]> = {};
@@ -764,7 +771,8 @@ function yearlyChildBirth(runtimes: Record<string, NPCRuntime>, year: number): s
     if (Object.keys(runtimes).filter(id => id.startsWith('child_')).length >= MAX_DYNAMIC_CHILDREN) break;
     const husband = runtimes[wife.spouse!];
     if (!husband || !husband.alive) continue;
-    const npcH = getNPC(husband.id)!;
+    const npcH = getNPC(husband.id);
+    if (!npcH) continue;
     const npcW = getNPC(wife.id)!;
     const isLi = npcH.name[0] === '李' && husband.generation !== undefined && husband.generation >= 0;
     const genIndex = isLi ? husband.generation! + 1 : -1;

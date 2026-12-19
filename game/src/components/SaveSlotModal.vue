@@ -7,14 +7,15 @@
       </div>
 
       <div class="slot-note">
-        本地槽位（三档手动 + 一档自动；自动档{{ autosaveNote }}）。<br />
+        <span v-if="chapter">望月初修每次行动后独立保存，可从标题继续。以下为共享手动槽和旧版自动档。</span>
+        <span v-else>本地槽位（三档手动 + 一档自动，自动档{{ autosaveNote }}）。</span><br />
         跨设备仍走「云存档码」——下方可复制，于任意设备顶栏「恢复」粘贴即可。
       </div>
 
       <!-- V3.22：file:// 打开的离线版，浏览器禁用 IndexedDB ⇒ 如实告知（自动档已退到 localStorage） -->
       <div v-if="available === false" class="slot-warn">
         ⚠ 当前为离线段（file://），浏览器禁用本地数据库：<b>手动三档不可用</b>。<br />
-        但<b>自动档仍会写入浏览器本地</b>（约每 {{ AUTOSAVE_EVERY_YEARS }} 年一次），可「继续修仙」。<br />
+        <span v-if="!chapter">自动档仍会写入浏览器本地。</span><br />
         需要跨设备或保多份进度，请用下方「复制云存档码」。
       </div>
       <div v-else-if="available === null" class="slot-note">正在检测本地存储…</div>
@@ -36,7 +37,7 @@
             class="action-btn"
             :disabled="busy || available === false"
             @click="doSave(s)"
-          >保存至此</button>
+          >{{ overwrite === s ? '确认覆盖此档' : '保存至此' }}</button>
           <!-- 自动档在离线段走 localStorage，故不受 `available === false` 限制 -->
           <button
             class="action-btn primary"
@@ -55,6 +56,7 @@
 
       <div class="modal-options">
         <button class="action-btn" @click="copyCode">复制云存档码</button>
+        <button v-if="!chapter" class="action-btn" @click="backToTitle">返回标题</button>
         <button class="action-btn" @click="$emit('close')">关闭</button>
       </div>
     </div>
@@ -68,6 +70,7 @@
  * 接线的是 `engine/save.ts` 里**此前零引用**的槽位三件套（saveToSlot/loadFromSlot/listSaves/deleteSave），
  * 但走 `engine/snapshot.ts` 的唯一出入口打包与恢复——否则会复现 V3.10 测评的读档三缺陷。
  */
+import { usePlayerStore } from '../stores/player';
 import { ref, reactive, onMounted } from 'vue';
 import { AUTO_SAVE_SLOT, listSaves, deleteSave, exportSaveCode, isSlotStorageAvailable, type SaveSlotMeta } from '../engine/save';
 import { saveSnapshotToSlot, continueFromSlot, captureSnapshot } from '../engine/snapshot';
@@ -76,6 +79,8 @@ import { AUTOSAVE_EVERY_YEARS } from '../engine/autosave';
 defineEmits<{ (e: 'close'): void }>();
 
 const AUTO_SLOT = AUTO_SAVE_SLOT;
+const chapter = !!usePlayerStore().wangyue;
+const overwrite = ref(-1);
 const SLOT_IDS = [AUTO_SAVE_SLOT, 1, 2, 3];
 const autosaveNote = `每 ${AUTOSAVE_EVERY_YEARS} 年写入一次`;
 
@@ -105,6 +110,12 @@ function timeText(ts: number): string {
 }
 
 async function doSave(slotId: number) {
+  if (meta[slotId] && overwrite.value !== slotId) {
+    overwrite.value = slotId;
+    status.value = '此槽已有存档，再按一次将覆盖原进度。';
+    return;
+  }
+  overwrite.value = -1;
   busy.value = true;
   status.value = '正在保存…';
   const ok = await saveSnapshotToSlot(slotId);
@@ -131,6 +142,12 @@ async function doDelete(slotId: number) {
   await deleteSave(slotId);
   status.value = `槽位 ${slotId} 已删除。`;
   await refresh();
+}
+
+function backToTitle() {
+  app()?.showModal?.('返回标题', '本次退出不会覆盖已有存档。未保存的进度将丢失。', [
+    { id: 'stay', text: '先存档' }, { id: 'leave', text: '返回标题' },
+  ], (id: string) => { if (id === 'leave') app()?.returnTitle?.(); });
 }
 
 function copyCode() {

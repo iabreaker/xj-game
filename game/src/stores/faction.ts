@@ -82,6 +82,7 @@ export const useFactionStore = defineStore('faction', {
 
     /** 年结算：家族俸禄 / 宗门例务（V3.4 T-008 稳定产出；V3.5 起不含外交岁入） */
     yearlyIncome(): number {
+      if (usePlayerStore().wangyue) return 0;
       const player = usePlayerStore();
       const stipend = stipendOf(player.faction || 'lijia');
       if (stipend > 0) {
@@ -97,6 +98,7 @@ export const useFactionStore = defineStore('faction', {
      * 意义：长程挂机不再是「年末才见钱」，推演期间现金持续缓入；也让季度结算有实感。
      */
     quarterlyIncome(): number {
+      if (usePlayerStore().wangyue) return 0;
       const player = usePlayerStore();
       const stipend = stipendOf(player.faction || 'lijia');
       if (stipend <= 0) return 0;

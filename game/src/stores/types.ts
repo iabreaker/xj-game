@@ -25,6 +25,7 @@ export interface NpcMemoryEntry {
 }
 
 export interface PlayerState {
+  wangyue?: import('../engine/wangyue').Prologue;
   id: string;
   name: string;
   birth: string;           // 出身（嫡系/旁系/拾镜人后裔）
