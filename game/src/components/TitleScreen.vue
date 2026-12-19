@@ -13,7 +13,7 @@
         </template>
         <template v-else-if="library">
           <h2>存档与恢复</h2>
-          <small>望月初修 A3 · 基于 {{ VERSION_LABEL }} · {{ VERSION_TAGLINE }}</small>
+          <small>{{ VERSION_LABEL }} · {{ GAME_VERSION }} · {{ VERSION_TAGLINE }}</small>
           <div class="saves">
             <div class="row" v-for="c in chapters" :key="c.key">
               <button @click="$emit('resume', c.key)">{{ c.label }}<small>{{ new Date(c.savedAt).toLocaleString() }}</small></button>
@@ -47,7 +47,7 @@ import { computed, ref, watch, onMounted } from 'vue';
 import { templatesForTrack, type FactionId } from '../data/faction-config';
 // V3.26（阶段 D / D1）：世界轨道
 import { TRACKS, TRACK_LIST, DEFAULT_TRACK, hasFamilyMain, type Track } from '../engine/track';
-import { VERSION_LABEL, VERSION_TAGLINE } from '../version';
+import { GAME_VERSION, VERSION_LABEL, VERSION_TAGLINE } from '../version';
 const moon = 'url("' + new URL('../assets/scenes/wy_moon.webp', import.meta.url).href + '")';
 const library = ref(false);
 import { listSaves, AUTO_SAVE_SLOT, type SaveSlotMeta } from '../engine/save';

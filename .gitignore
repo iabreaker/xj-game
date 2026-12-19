@@ -2,6 +2,7 @@
 /.idea/
 /.vscode/
 /遗留开发任务梳理.md
+/game/docs/
 /V0.4/*试玩/
 *.zip
 *.bundle

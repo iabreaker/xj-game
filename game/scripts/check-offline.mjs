@@ -79,8 +79,10 @@ if (js) {
 
   // 版本一致性：包内版本串必须与 package.json 一致（防"内联到累积目录里的旧哈希包"）
   ok(js.includes(pkg.version), `包内版本号与 package.json 一致（${pkg.version}）`);
-  const label = (js.match(/V3\.\d+ · [^"'`]+/) || [])[0];
-  ok(!!label, `含版本标签（${label || '未找到'}）`);
+  const versionSource = readFileSync(join(ROOT, 'src/version.ts'), 'utf8');
+  const label = versionSource.match(/export const VERSION_LABEL = '([^']+)'/)?.[1];
+  ok(!!label && js.includes(label) && versionSource.includes(`GAME_VERSION = '${pkg.version}'`),
+    `源码、包与离线版版本一致（${label || '未找到'}）`);
 } else {
   fail += 3;
 }
