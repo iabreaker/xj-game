@@ -113,3 +113,30 @@ test('练气九层 · 三道关口与伏流妖，保留九层圆满',()=>{
   assert.equal(p.suiyuanUsed,false);
   assert.equal(g.act('forge'),false);
 });
+
+for(const route of ['sky','gather','buy']) test(route+' 筑基 · 服丹、行功与仙基读回',()=>{
+  const p=trained(route);
+  assert.equal(g.act('usePill'),false);
+  play('book','dew','fire','usePill');
+  assert.equal(g.act('usePill'),false);
+  assert.equal(p.suiyuanUsed,true);
+  play(route==='buy'?'long':'short');settle();
+  if(route==='sky')play('release','gatherQi','release');
+  else if(route==='buy')play('release','release','release');
+  else play('gatherQi','release','gatherQi');
+  if(route==='buy'){
+    assert.equal(g.act('forge'),false);
+    while(p.wangyue.journey.stability<100){play('steady');settle();}
+  }
+  play('forge');
+  const sky=route==='sky';
+  assert.deepEqual([p.realm,p.minor,p.maxAp,p.xianji,p.xianjiSt,p.suiyuanUsed],
+    [8,0,24,sky?'清元风':'浩瀚海',sky?'st_qingqi_1':'st_kanshui_3',false]);
+  assert.equal(g.act('forge'),false);
+  assert.equal(p.learnGongfa(sky?'gfa_kanshui_z1':'gfa_xt_g84'),false);
+  const bad=save();
+  bad.player.xianji='伪造';
+  assert.equal(g.apply(bad).ok,false);
+  assert.equal(p.realm,8);
+  play('after');
+});

@@ -1,9 +1,10 @@
+import { foundation, type FoundationState } from './foundation';
 import { training, type TrialState } from './trials';
 import type { Prologue } from './wangyue';
 import { usePlayerStore } from '../stores/player';
 import { freshFight, moves, resolve, type Fight } from './ambush';
 import { advance, bind, books, chance, done, gain, gate, jobs, meditate, nextSeason, speed, type Plan, type Player, type SeasonState } from './seasons';
-export type Journey = SeasonState & TrialState & {
+export type Journey = SeasonState & TrialState & FoundationState & {
   stage:'ask'|'hill'|'battle'|'reward'|'home'|'training'|'forge'|'end';
   turns:number; report:string; failures:number; fight?:Fight;
   fruit?:boolean; trail?:boolean; arrows?:boolean; stone?:boolean; armor?:boolean;
@@ -109,7 +110,7 @@ export function journeyView(p:Player, c:Prologue, j:Journey) {
     chapter(jobs[job],job==='gather'?'江岸 · 菖蒲湾':'静室 · 行程','剩余 '+left+' 季。'+(fee?'已预留 '+fee+' 灵石，交付时一次扣除。':'家事会暂停行程，已经走过的时间会保留。'));
     add('resume','继续余下 '+left+' 季','遇到家事停下',()=>advance(p,j,left,tell));
     if(left>1)add('one','只走一季','保留余下行程',()=>advance(p,j,1,tell));
-    if(job!=='close') add('cancel','取消计划',fee?'解除预留':'已完成进度与花费保留',()=>{delete j.plan;j.report='已取消'+jobs[job]+'。';});
+    if(job!=='close'&&job!=='forge') add('cancel','取消计划',fee?'解除预留':'已完成进度与花费保留',()=>{delete j.plan;j.report='已取消'+jobs[job]+'。';});
   }else if(j.stage==='reward'){
     const deliver=(task:'trade'|'watch')=>{
       const pay=(task==='trade'?18:8)-(j.armor?5:0);
@@ -122,8 +123,8 @@ export function journeyView(p:Player, c:Prologue, j:Journey) {
     if(!p.ap)add('rest','休整一季','恢复行动力',()=>plan('rest',1));
   }else if(j.stage==='training'){
     training(p,j,{add,chapter,tell,plan});
-  }else if(j.stage==='forge'){
-    chapter('内库开启','族库','练气九层已圆满。');
+  }else if(j.stage==='forge'||j.stage==='end'){
+    foundation(p,j,{add,chapter,tell,plan});
   }else if(j.stage==='home'&&p.realm===7){
     const sky=j.path==='sky';
     chapter('一气初成',sky?'山院 · 阵门':'江口 · 渡船',sky?'清风穿堂，一盏油灯在阵旗旁忽明忽暗。':'涨水的江面上，归家的渡船逆流不动。');

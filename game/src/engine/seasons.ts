@@ -10,7 +10,7 @@ import type { Journey } from './journey';
 export type Player = ReturnType<typeof usePlayerStore>;
 export const books={sky:getGongfa('gfa_xt_g84')!,river:getGongfa('gfa_kanshui_z1')!};
 export const jobs={
-  rest:'休整',train:'修炼',harvest:'等果熟',wait:'等候传法',escort:'古道护送',work:'补差',
+  forge:'筑基闭关',steady:'温养',rest:'休整',train:'修炼',harvest:'等果熟',wait:'等候传法',escort:'古道护送',work:'补差',
   buySky:'托购小清灵气',buyRiver:'托购江中清气',boat:'备舟',gather:'候气',close:'闭关',
 };
 export type Plan={job:keyof typeof jobs; left:number; target?:number};
@@ -112,6 +112,7 @@ export function advance(p:Player,j:Journey,limit:number,tell:(s:string)=>void){
       p.lingshi-=sky?30:50;j[sky?'sky':'river']=true;result='银货两讫，气已入袋。';break;
     }
     case 'gather':if(j.collected===20){j.river=true;result='十缕汇成一份江中清气。';}break;
+    case 'steady':j.stability=Math.min(100,j.stability!+15);break;
     case 'close':
       if(!j.failed && Math.random()*100>=chance(p,j)){
         j.failed=true;result='行气岔开。已保留定气，下次闭关必成。';
@@ -131,7 +132,18 @@ export function validProgress(p:PlayerState,j:Journey){
   if(j.plan?.job==='close' && (!j.path||p.realm!==1||!done(p)))return false;
   if(j.path && j.path!=='sky' && j.path!=='river')return false;
   if(j.path && (p.dao!==books[j.path].dao || !p.gongfaLearned?.includes('wy_'+j.path)))return false;
-  if(p.gongfa!==(j.path?'wy_'+j.path:'gfa_taiyin_y1'))return false;
+  if(!Number.isInteger(p.ap)||p.ap<0||p.ap>p.maxAp||p.maxAp!==({1:8,7:16,8:24} as Record<number,number>)[p.realm])return false;
+  if(!Number.isInteger(p.lingshi)||p.lingshi<0)return false;
+  if(p.gongfa!==(j.path?(j.book?books[j.path].id:'wy_'+j.path):'gfa_taiyin_y1')||!p.gongfaLearned?.includes(p.gongfa!))return false;
+  if(j.book && !['forge','end'].includes(j.stage))return false;
+  if(j.made && (!j.book||!j.dew))return false;
+  if(p.suiyuanUsed && (!j.made || j.stage!=='forge'))return false;
+  if(j.years && (![1,2,3].includes(j.years)||!j.made||(!p.suiyuanUsed && p.realm!==8)
+    ||![0,1,2,3].includes(j.step??-1)||!Number.isInteger(j.stability)||j.stability!<0||j.stability!>100))return false;
+  if(j.plan && ['forge','steady'].includes(j.plan.job) && !j.years)return false;
+  if(p.realm===8)return !!j.path && !!j.years && j.stage==='end' && !j.plan && j.stability===100 && j.step===3
+    && p.xianji===books[j.path].target && p.xianjiSt===books[j.path].targetSt && p.minor===0 && p.xw===0;
+  if(p.xianji||p.xianjiSt)return false;
   if(p.realm===1)return !['training','forge','end'].includes(j.stage) && !!j.path===!!p.caiqi;
   if(j.duel && (j.stage!=='training'||j.cleared||p.minor!==5||!(j.duel.hp>0 && j.duel.hp<=60 && j.duel.enemy>0 && j.duel.enemy<=60)))return false;
   if(j.stage==='forge' && (!done(p)||!j.cleared))return false;
