@@ -144,7 +144,7 @@ export function applySnapshot(rawIn: unknown): ApplyResult {
   const c = snap.player.wangyue;
   if (c != null && (!validPrologue(c, snap.player.year) || snap.world?.track !== 'A'
     || snap.player.faction !== 'lijia' || snap.time?.year !== snap.player.year
-    || snap.time.season !== 0 || snap.time.month !== 1 || snap.time.day !== 1
+    || snap.time.season !== (c.journey ? c.journey.turns%4 : 0) || snap.time.month !== 1 || snap.time.day !== 1
     || (c.breath !== undefined && (snap.player.gongfa !== 'gfa_taiyin_y1'
       || !snap.player.gongfaLearned?.includes('gfa_taiyin_y1') || snap.player.zhong))
     || snap.player.realm !== (c.breath === 81 ? 1 : 0)

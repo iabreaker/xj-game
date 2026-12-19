@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadGame } from './lib/load-game.mjs';
+
+const g = loadGame(`
+  export { usePlayerStore as player } from './src/stores/player';
+  export { startNewGame as start } from './src/engine/new_game';
+  export { actInPrologue as act } from './src/engine/wangyue';
+  export { captureSnapshot as capture, applySnapshot as apply } from './src/engine/snapshot';
+`);
+const save = () => JSON.parse(JSON.stringify(g.capture()));
+function play(...actions) {
+  for (const a of actions) {
+    assert.ok(g.act(a), a+' @ '+JSON.stringify(g.player().wangyue.journey));
+    const s = save();
+    assert.ok(g.apply(s).ok, '读档 '+a);
+  }
+}
+function start(river='path', duty='men') {
+  g.setActivePinia(g.createPinia());
+  assert.ok(g.start('试剑','lijia','A','recap'));
+  play(river,duty,'seal','test','promise','breathe','finish','yard','learn','arrow','fruit','tracks');
+  return g.player();
+}
+
+test('坡下只可当回合落石，战果不重复',()=>{
+  const p=start();
+  play('arrows','stone','fight','flash','volley');
+  const s=save();
+  play('jaw');
+  assert.equal(g.act('drop'),false);
+  assert.ok(g.apply(s).ok);
+  play('drop');
+  assert.equal(g.act('drop'),false);
+  assert.equal(p.wangyue.journey.outcome,'protected');
+  assert.equal(p.ap,3);
+});
+test('空手胜利与败退求援',()=>{
+  const p=start('cover','book');
+  play('fight','flash','bait','bait','jaw','strike','jaw');
+  assert.match(p.wangyue.journey.report,/24.*5/);
+  const b=start();
+  for(let i=0;i<2;i++) play('fight','shield','bait','bait','strike','strike','strike');
+  play('delegate');
+  assert.equal(b.wangyue.journey.outcome,'delegate');
+});

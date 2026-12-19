@@ -5,7 +5,9 @@ import { getNPCRuntimes } from './npc_ai';
 import { settleChanghu } from '../stores/event';
 import { cardMetaOf } from '../data/npc_cards';
 
+import { actJourney, validJourney, type Journey } from './journey';
 export type Prologue = {
+  journey?: Journey;
   version: 1;
   node: 'M01' | 'home' | 'gate' | 'M02' | 'M03' | 'M04' | 'oath' | 'M05' | 'ready' | 'M06' | 'practice' | 'M07';
   breath?: number;
@@ -108,7 +110,7 @@ export function validPrologue(c: Prologue, year: number): boolean {
   const i = ['M01', 'home', 'gate', 'M02', 'M03', 'M04', 'oath', 'M05', 'ready', 'M06', 'practice', 'M07'].indexOf(c.node);
   return c.version === 1 && typeof c.recap === 'boolean' && i >= 0
     && (c.askedBoth === undefined || (i >= 5 && c.askedBoth === true))
-    && !(c.recap && (i === 1 || i === 2)) && year === (i <= 1 ? 1 : i <= 3 ? 3 : 8)
+    && !(c.recap && (i === 1 || i === 2)) && (c.journey ? i===11 && validJourney(c.journey,year) : year === (i <= 1 ? 1 : i <= 3 ? 3 : 8))
     && (i < 7 ? c.breath === undefined : i === 7 ? [0,27,54].includes(c.breath ?? -1) : c.breath === 81)
     && (i < 11 ? c.demo === undefined && !c.bothDemos : c.demo === 'arrow' || c.demo === 'target')
     && (i > 0 ? c.river === 'cover' || c.river === 'path' : c.river === undefined)
@@ -143,6 +145,7 @@ export function actInPrologue(action: string): boolean {
   const p = usePlayerStore(), c = p.wangyue;
   if (!c || !validPrologue(c, p.year) || !getNPCRuntimes()) return false;
   const rt = getNPCRuntimes()!;
+  if(c.node==='M07' && (c.journey || !['review','ask'].includes(action))) return actJourney(p,c,action);
   if (c.question && action === 'ask' && !c.askedBoth) {
     c.askedBoth = true;
     p.addLog('在正院补问了送别那日的另一件事。', 'main');

@@ -1,6 +1,7 @@
 <template>
   <div class="scroll" ref="scroll">
-    <main v-if="c">
+    <JourneyPanel v-if="c?.journey" :saved="props.saved" @choose="choose" @slots="emit('slots')" @title="emit('title')" />
+    <main v-else-if="c">
       <header>
         <strong>望月初修</strong>
         <span>{{ p.name }} · {{ p.age }} 岁</span>
@@ -52,7 +53,11 @@
                 </button>
               </template>
             </div>
-            <div v-else class="end">本次试玩至此 · 下回追问秋阳<button @click="emit('title')">回到标题</button></div>
+            <div v-else class="options">
+              <button @click="choose('fruit')">追问秋阳 · 上山后吃过什么？</button>
+              <button @click="choose('tree')">还记得是哪棵树吗？</button>
+              <button @click="choose('tracks')">请项平问路，带队上山</button>
+            </div>
           </template>
           <template v-else-if="tab==='包裹'">
             <h2>随身包裹</h2><p>路资　{{ p.lingshi }} 灵石</p><p>《青元养轮法》已登记为主修。族中储物袋仍留在正院。</p>
@@ -101,6 +106,7 @@
 </template>
 
 <script setup lang="ts">
+import JourneyPanel from './JourneyPanel.vue';
 import { computed, ref, nextTick } from 'vue';
 import { actInPrologue, pages } from '../engine/wangyue';
 import { usePlayerStore } from '../stores/player';
