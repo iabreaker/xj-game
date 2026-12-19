@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { loadGame } from './lib/load-game.mjs';
 
 const g = loadGame(`
+  export { exportSaveCode, importSaveCode } from './src/engine/save';
   export { usePlayerStore as player } from './src/stores/player';
   export { startNewGame as start } from './src/engine/new_game';
   export { actInPrologue as act } from './src/engine/wangyue';
   export { captureSnapshot as capture, applySnapshot as apply } from './src/engine/snapshot';
 `);
-const save = () => JSON.parse(JSON.stringify(g.capture()));
+const save = () => g.importSaveCode(g.exportSaveCode(g.capture()));
 function play(...actions) {
   for (const a of actions) {
     assert.ok(g.act(a), a+' @ '+JSON.stringify(g.player().wangyue.journey));
@@ -139,4 +140,64 @@ for(const route of ['sky','gather','buy']) test(route+' 筑基 · 服丹、行�
   assert.equal(g.apply(bad).ok,false);
   assert.equal(p.realm,8);
   play('after');
+});
+
+test('自用丹药只补本轮差额，交果记账和阵旗收益不重复',()=>{
+  const p=start('cover','book');
+  play('armor','fight','rush','bait','bait','jaw','strike','jaw','watch','harvest');
+  settle();
+  assert.equal(p.wangyue.journey.outcome,'protected');
+  assert.equal(p.lingshi,7);
+  play('keep');
+  p.xw=29;
+  play('pill');
+  assert.deepEqual([p.minor,p.xw,p.lingshi],[1,0,15]);
+  assert.equal(g.act('pill'),false);
+  play('full');settle();play('open','account','array');
+  assert.equal(p.lingshi,25);
+  assert.equal(g.act('buySky'),false);
+  play('work');settle();
+  assert.equal(p.lingshi,30);
+  assert.equal(g.act('work'),false);
+  if(p.wangyue.journey.turns-p.wangyue.journey.first<20){play('waitFruit');settle();}
+  play('second');
+  assert.equal(g.act('second'),false);
+  assert.equal(p.lingshi,40);
+});
+test('预留托购的损坏档、错配及已交割两次扣款都要拒绝',()=>{
+  const p=home();
+  play('buySky');
+  const raw=save();raw.player.lingshi=29;
+  assert.equal(g.apply(raw).ok,false);
+  assert.equal(p.lingshi,40);
+  play('resume');settle();
+  assert.equal(g.act('bindRiver'),false);
+  assert.equal(g.act('buySky'),false);
+  play('bindSky','close');
+  for(let i=0;i<3;i++){
+    if(p.wangyue.journey.event)play('attend');
+    play('one');
+  }
+  assert.equal(p.wangyue.journey.plan.left,1);
+  assert.equal(p.realm,1);
+  settle();
+  assert.ok(p.realm===7||p.wangyue.journey.failed);
+});
+test('九层前不接收伪造闭关、错误行动力和跳过伏流妖的档案',()=>{
+  const p=practice('sky');
+  const raw=save();
+  raw.player.wangyue.journey.plan={job:'close',left:1};
+  assert.equal(g.apply(raw).ok,false);
+  const bad=save();bad.player.ap=-1;assert.equal(g.apply(bad).ok,false);
+  const late=save();late.player.minor=7;
+  assert.equal(g.apply(late).ok,false);
+  assert.equal(p.minor,0);
+});
+test('战斗回合和未完成的采气计划都受节点约束',()=>{
+  start();
+  play('fight');
+  const raw=save();raw.player.wangyue.journey.plan={job:'gather',left:9};
+  assert.equal(g.apply(raw).ok,false);
+  const forged=save();forged.player.wangyue.journey.fight.slope=1;
+  assert.equal(g.apply(forged).ok,false);
 });

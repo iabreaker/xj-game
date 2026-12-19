@@ -3,7 +3,7 @@ import { training, type TrialState } from './trials';
 import type { Prologue } from './wangyue';
 import { usePlayerStore } from '../stores/player';
 import { freshFight, moves, resolve, type Fight } from './ambush';
-import { advance, bind, books, chance, done, gain, gate, jobs, meditate, nextSeason, speed, type Plan, type Player, type SeasonState } from './seasons';
+import { advance, bind, books, chance, done, gain, gate, jobs, meditate, nextSeason, seasonsTo, speed, type Plan, type Player, type SeasonState } from './seasons';
 export type Journey = SeasonState & TrialState & FoundationState & {
   stage:'ask'|'hill'|'battle'|'reward'|'home'|'training'|'forge'|'end';
   turns:number; report:string; failures:number; fight?:Fight;
@@ -20,7 +20,7 @@ export function validJourney(j:Journey,year:number) {
     && Number.isSafeInteger(j.turns) && j.turns>=0 && year===8+Math.floor(j.turns/4)
     && Number.isSafeInteger(j.failures) && j.failures>=0
     && typeof j.report==='string' && Array.isArray(j.history) && j.history.every(s=>typeof s==='string')
-    && (j.stage==='battle' ? !!f && f.hp>0 && f.hp<=80 && f.snake>0 && f.snake<=60
+    && (j.stage==='battle' ? !!f && (f.turn>1||(!f.slope&&!f.bait&&!f.cd&&!f.hurt&&f.hp===80&&f.snake===60&&f.mana===50)) && f.hp>0 && f.hp<=80 && f.snake>0 && f.snake<=60
        && f.mana>=0 && f.mana<=50 && [0,1].includes(f.cd) && [0,1,2].includes(f.bait)
        && Number.isInteger(f.turn) && f.turn>0 && Number.isInteger(f.slope) && f.slope>=0 : !f)
     && (['ask','hill','battle'].includes(j.stage) ? !j.outcome : ['protected','hurt','delegate','guard'].includes(j.outcome||''));
@@ -77,12 +77,10 @@ export function journeyView(p:Player, c:Prologue, j:Journey) {
     function retreat(msg:string){j.stage='hill';delete j.fight;j.failures++;tell(msg);}
     add('retreat','撤回整备','保留准备，下次出战重新扣点',()=>retreat('退出坡地，队伍重新集结。'));
   }
-  if(j.stage==='reward'){
-    title='山院初立'; place='后山 · 村宴';
-    story='桌上摊着一张粗纸地图。许文山点着古道，族里却还需要有人守着新围的院墙。';
-  }
+  
   }
   const plan=(job:Plan['job'],left:number,target?:number,limit=left)=>{
+    if(job==='train' && target!==undefined)left=Math.min(left,seasonsTo(p,target));
     j.plan={job,left,target};
     if(limit) advance(p,j,limit,tell);
   };
@@ -112,6 +110,7 @@ export function journeyView(p:Player, c:Prologue, j:Journey) {
     if(left>1)add('one','只走一季','保留余下行程',()=>advance(p,j,1,tell));
     if(job!=='close'&&job!=='forge') add('cancel','取消计划',fee?'解除预留':'已完成进度与花费保留',()=>{delete j.plan;j.report='已取消'+jobs[job]+'。';});
   }else if(j.stage==='reward'){
+    chapter('山院初立','后山 · 村宴','桌上摊着一张粗纸地图。许文山点着古道，族里却还需要有人守着新围的院墙。');
     const deliver=(task:'trade'|'watch')=>{
       const pay=(task==='trade'?18:8)-(j.armor?5:0);
       p.lingshi+=pay;j.task=task;j.stage='home';

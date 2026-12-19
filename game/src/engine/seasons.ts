@@ -125,10 +125,51 @@ export function advance(p:Player,j:Journey,limit:number,tell:(s:string)=>void){
   tell(log+'。'+result);
 }
 
+export function seasonsTo(p:Player,target:number){
+  let actions=0;
+  const gates=CULT_GATES[p.realm];
+  for(let i=p.minor;i<Math.min(gates.length,target);i++){
+    actions+=Math.ceil((gates[i]-(i===p.minor?p.xw:0))/speed(p));
+  }
+  return Math.ceil(actions/(p.maxAp/2));
+}
+
+function validPlan(p:PlayerState,j:Journey,plan:Plan){
+  const {job,left,target}=plan;
+  if(typeof job!=='string'||!Number.isInteger(left)||left<1||left>180||j.duel)return false;
+  const first=j.stage==='home' && p.realm===1;
+  if(job==='train'){
+    if(!Number.isInteger(target)||target! <= p.minor||done(p)||!!j.path&&first)return false;
+    return first?target! <= 6:j.stage==='training' && target! <= (!j.chart?2:!j.cleared?5:9);
+  }
+  if(job==='forge')return j.stage==='forge'&&!!j.years&&left<=4*j.years&&j.step===0;
+  if(job==='steady')return j.stage==='forge'&&!!j.years&&left===1&&j.step===3;
+  if(!first)return false;
+  if(job==='close')return !!j.path && done(p) && left<=4;
+  if(j.path)return false;
+  switch(job){
+    case 'harvest': return j.first===undefined&&left+j.turns<=8;
+    case 'wait': return left+j.turns<=48 || j.first!==undefined&&left+j.turns<=j.first+20&&!j.second;
+    case 'escort': return left<=2&&!j.escorted&&!!j.account;
+    case 'work': return left<=4&&p.lingshi<30&&!!j.account;
+    case 'buySky': return !j.sky&&left===1&&p.lingshi>=30&&!!j.account;
+    case 'buyRiver': return !j.river&&left===1&&p.lingshi>=50&&!!j.account&&!!j.riverBook;
+    case 'gather': return !!j.dawn&&!j.river&&left+(j.collected??0)<=20;
+    default: return false;
+  }
+}
+
 export function validProgress(p:PlayerState,j:Journey){
   if(![1,7,8].includes(p.realm)||!Number.isInteger(p.minor)||!gate(p)||!Number.isInteger(p.xw)||p.xw<0||p.xw>gate(p))return false;
   if(j.event!==undefined && (![10,18,20,25].includes(j.event)||j.event!==p.year))return false;
-  if(j.plan && (!Object.prototype.hasOwnProperty.call(jobs,j.plan.job)||!Number.isInteger(j.plan.left)||j.plan.left<1||j.plan.left>180))return false;
+  if(j.plan && !validPlan(p,j,j.plan))return false;
+  if(j.stage==='training'&&((p.minor>2&&!j.chart)||(p.minor>5&&!j.cleared)))return false;
+  if(j.cleared && !j.chart || j.chart && !['bank','bridge'].includes(j.chart))return false;
+  if(j.first!==undefined&&(!Number.isInteger(j.first)||j.first<8||j.first>j.turns||!j.pill))return false;
+  if(j.account && (!j.opened||!j.pill) || j.favor && j.pill!=='gift')return false;
+  if(j.riverBook && p.year<20 || j.boat&&!j.riverBook || j.bay&&!j.boat || j.dawn&&!j.bay)return false;
+  if(j.collected!==undefined && (!Number.isInteger(j.collected)||j.collected<0||j.collected>20||!j.dawn))return false;
+  if(j.path && (!j.account || j.path==='river'&&!j.riverBook || p.realm===1&&!done(p)))return false;
   if(j.plan?.job==='close' && (!j.path||p.realm!==1||!done(p)))return false;
   if(j.path && j.path!=='sky' && j.path!=='river')return false;
   if(j.path && (p.dao!==books[j.path].dao || !p.gongfaLearned?.includes('wy_'+j.path)))return false;
