@@ -133,5 +133,7 @@ export function validProgress(p:PlayerState,j:Journey){
   if(j.path && (p.dao!==books[j.path].dao || !p.gongfaLearned?.includes('wy_'+j.path)))return false;
   if(p.gongfa!==(j.path?'wy_'+j.path:'gfa_taiyin_y1'))return false;
   if(p.realm===1)return !['training','forge','end'].includes(j.stage) && !!j.path===!!p.caiqi;
-  return p.realm===7 && !!j.path && !p.caiqi && ['home','training'].includes(j.stage);
+  if(j.duel && (j.stage!=='training'||j.cleared||p.minor!==5||!(j.duel.hp>0 && j.duel.hp<=60 && j.duel.enemy>0 && j.duel.enemy<=60)))return false;
+  if(j.stage==='forge' && (!done(p)||!j.cleared))return false;
+  return p.realm===7 && !!j.path && !p.caiqi && ['home','training','forge'].includes(j.stage);
 }

@@ -1,8 +1,9 @@
+import { training, type TrialState } from './trials';
 import type { Prologue } from './wangyue';
 import { usePlayerStore } from '../stores/player';
 import { freshFight, moves, resolve, type Fight } from './ambush';
 import { advance, bind, books, chance, done, gain, gate, jobs, meditate, nextSeason, speed, type Plan, type Player, type SeasonState } from './seasons';
-export type Journey = SeasonState & {
+export type Journey = SeasonState & TrialState & {
   stage:'ask'|'hill'|'battle'|'reward'|'home'|'training'|'forge'|'end';
   turns:number; report:string; failures:number; fight?:Fight;
   fruit?:boolean; trail?:boolean; arrows?:boolean; stone?:boolean; armor?:boolean;
@@ -119,6 +120,10 @@ export function journeyView(p:Player, c:Prologue, j:Journey) {
     add('watch','守山布防','收入 8 灵石'+(j.outcome==='protected'?'，村丁代值':''),()=>deliver('watch'),j.outcome==='protected'?0:1);
     add('trade','古道带货','收入 18 灵石，含探路所得',()=>deliver('trade'),1);
     if(!p.ap)add('rest','休整一季','恢复行动力',()=>plan('rest',1));
+  }else if(j.stage==='training'){
+    training(p,j,{add,chapter,tell,plan});
+  }else if(j.stage==='forge'){
+    chapter('内库开启','族库','练气九层已圆满。');
   }else if(j.stage==='home'&&p.realm===7){
     const sky=j.path==='sky';
     chapter('一气初成',sky?'山院 · 阵门':'江口 · 渡船',sky?'清风穿堂，一盏油灯在阵旗旁忽明忽暗。':'涨水的江面上，归家的渡船逆流不动。');

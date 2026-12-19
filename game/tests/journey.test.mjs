@@ -94,3 +94,22 @@ for(const route of ['sky','buy','gather']) test(route+' 路线从新局到练气
   assert.equal(p.dao,route==='sky'?'qingqi':'kanshui');
   assert.ok(!p.xianji);
 });
+
+function trained(route){
+  const p=practice(route);
+  for(const id of ['chart','raid','sealTrial']){
+    play('trainGate');settle();
+    play(id);
+    if(id==='raid')play('ward','channel','counter');
+  }
+  assert.deepEqual([p.realm,p.minor,p.xw],[7,8,360]);
+  assert.equal(g.act('trainGate'),false);
+  assert.equal(g.act('sealTrial'),false);
+  return p;
+}
+test('练气九层 · 三道关口与伏流妖，保留九层圆满',()=>{
+  const p=trained('sky');
+  assert.equal(p.maxAp,16);
+  assert.equal(p.suiyuanUsed,false);
+  assert.equal(g.act('forge'),false);
+});
