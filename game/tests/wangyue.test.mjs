@@ -231,3 +231,69 @@ test('Q07 每局独立保存，回顾解锁，旧自动档保持原样', t=>{
   assert.equal(g.chapterList().length,1);
   assert.equal(db.get('xj_autosave_v1'),'之前的自动档');
 });
+
+function beforeInitiation() {
+  const state=setup('recap');
+  for (const id of ['cover','men','seal']) assert.ok(g.act(id));
+  return state;
+}
+
+test('Q08 测窍、守密与领法独立结算，旧版开窍无效',()=>{
+  const {p}=beforeInitiation();
+  assert.equal(g.act('promise'),false);
+  assert.equal(g.act('learn'),false);
+  assert.ok(g.act('test'));
+  p.openLingQiao();
+  assert.deepEqual(p.gongfaLearned,[]);
+  assert.ok(g.act('promise'));
+  assert.equal(g.act('promise'),false);
+  assert.equal(p.gongfa,'gfa_taiyin_y1');
+  assert.deepEqual(p.gongfaLearned,['gfa_taiyin_y1']);
+  assert.deepEqual([p.zhong,p.lingshi,p.realm,p.spells,p.inventory],[false,4,0,[],[]]);
+  assert.equal(g.act('finish'),false);
+  assert.equal(g.act('arrow'),false);
+});
+
+for(const auto of [true,false]) for(const demo of ['arrow','target']) {
+  test('Q09～10 中途读档 · '+(auto?'修至凝轮':'逐次吐纳')+' · '+demo,()=>{
+    const {p,w}=beforeInitiation();
+    const step=id=>{
+      assert.ok(g.act(id),id);
+      const snap=roundtrip(g.capture());
+      assert.ok(g.apply(snap).ok);
+    };
+    for(const id of ['test','promise','breathe']) step(id);
+    assert.deepEqual([p.ap,p.wangyue.breath,p.realm],[7,27,0]);
+    if(auto) step('finish');
+    else {
+      step('breathe');
+      assert.equal(p.wangyue.breath,54);
+      step('breathe');
+    }
+    assert.deepEqual([p.realm,p.minor,p.xw,p.ap,p.wangyue.breath],[1,0,0,5,81]);
+    assert.equal(g.act('breathe'),false);
+    assert.equal(g.act('finish'),false);
+    assert.deepEqual(p.spells,[]);
+    step('yard');
+    assert.equal(w.currentSubScene,'yanwu');
+    assert.equal(g.act(demo),false);
+    step('learn');
+    assert.equal(g.act('learn'),false);
+    step(demo);
+    assert.equal(g.act(demo),false);
+    assert.equal(p.wangyue.node,'M07');
+    assert.equal(w.currentSubScene,'zhengyuan');
+    step('review');
+    assert.equal(g.act('review'),false);
+    assert.equal(p.wangyue.demo,demo);
+    assert.deepEqual([p.ap,p.lingshi,p.spells],[4,4,['jinguang']]);
+  });
+}
+
+test('Q09 余力不足不推进也不透支',()=>{
+  const {p}=beforeInitiation();
+  for(const id of ['test','promise','breathe']) assert.ok(g.act(id));
+  p.ap=1;
+  assert.equal(g.act('finish'),false);
+  assert.deepEqual([p.ap,p.wangyue.breath],[1,27]);
+});

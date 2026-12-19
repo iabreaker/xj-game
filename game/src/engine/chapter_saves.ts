@@ -34,7 +34,7 @@ export function checkpoint(key = ''): string {
   try {
     if (!key.startsWith(prefix)) key = prefix + Date.now() + '_' + Math.random().toString(36).slice(2);
     localStorage.setItem(key, JSON.stringify({ label: slotLabelOf(), data }));
-    if (data.player.wangyue.node === 'M04') localStorage.setItem(readFlag, '1');
+    if (data.player.wangyue.question) localStorage.setItem(readFlag, '1');
     return key;
   } catch { return ''; }
 }

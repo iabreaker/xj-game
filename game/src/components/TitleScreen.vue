@@ -1,124 +1,46 @@
 <template>
-  <div class="title-screen">
-    <div class="title-inner">
-      <div class="title-main">玄鉴仙族</div>
-      <div class="title-sub">问道 · 第一人称修仙模拟</div>
-      <div class="title-version">{{ VERSION_LABEL }} · {{ VERSION_TAGLINE }}</div>
-
-      <div class="intro" v-if="!showForm">
-        <b class="hl">望月初修 · 序章</b><br />
-        你十三岁那年，眉尺河的芦苇荡里，<br />
-        有一线光从鱼篓底下透出来。
-      </div>
-
-      <template v-if="!showForm">
-        <!-- V3.22（A0-2）：回归玩家不再被迫先开新局（旧流程必须先"开始修仙"再进游戏里恢复，
-             新局的新手事件会污染任务状态——V3.10 测评 BUG-02 的诱因）。 -->
-        <div v-if="chapters.length" class="chronicles">
-          <b>望月初修 · 续读</b>
-          <div class="chapter-row" v-for="c in chapters" :key="c.key">
-            <button class="slot-mini-btn" @click="$emit('resume', c.key)">{{ c.label }} · {{ new Date(c.savedAt).toLocaleString() }}</button>
-            <button class="slot-mini-btn" @click="removeEntry(c.key)">{{ removing === c.key ? '确认删除' : '删除' }}</button>
-          </div>
-        </div>
-        <button v-if="slots.length" class="start-btn continue-btn" @click="continueLatest">
-          继续修仙
-        </button>
-        <div v-if="slots.length" class="slot-mini">
-          <button
-            v-for="s in slots"
-            :key="s.id"
-            class="slot-mini-btn"
-            @click="$emit('continue', s.id)"
-          >{{ slotLabel(s.id) }}：{{ s.label }}</button>
-        </div>
-        <button class="start-btn" :class="{ secondary: slots.length }" @click="showForm = true">开始修仙</button>
-        <button class="slot-mini-btn" @click="$emit('restore')">从 XJ1 存档码恢复</button>
-      </template>
-
-      <div v-else class="form">
-        <h3 class="form-title">创建角色</h3>
-
-        <label class="field-label" for="xj-name">姓名</label>
-        <input id="xj-name" v-model="name" class="field-input" placeholder="李玄真" />
-
-        <div class="field-label" style="margin-top:14px;">
-          世界轨道（选定后不可中途切换）
-        </div>
-        <!-- V3.26（阶段 D / D1）：轨道选择——剧本（原著年表）／推演（架空世界） -->
-        <div class="route-list">
-          <label
-            v-for="t in TRACK_LIST"
-            :key="t.id"
-            class="route"
-            :class="{ picked: track === t.id }"
-          >
-            <input type="radio" v-model="track" :value="t.id" class="route-radio" />
-            <span class="route-body">
-              <span class="route-head">
-                <b class="route-name">{{ t.name }}</b>
-                <span class="route-tag">{{ t.id === 'A' ? '初次推荐' : '内容扩充中' }}</span>
-              </span>
-              <span class="route-desc">{{ t.tagline }}</span>
-            </span>
-          </label>
-        </div>
-
-        <div class="field-label" style="margin-top:14px;">
-          出身（共 {{ factionOptions.length }} 种，各有起点与功法）
-        </div>
-        <div class="route-list">
-          <label
-            v-for="fc in factionOptions"
-            :key="fc.id"
-            class="route"
-            :class="{ picked: faction === fc.id }"
-          >
-            <input type="radio" v-model="faction" :value="fc.id" class="route-radio" />
-            <span class="route-body">
-              <span class="route-head">
-                <b class="route-name">{{ fc.name }}</b>
-                <span class="route-tag">{{ hasFamilyMain(track, fc.id) ? '家族主线' : '自由历练' }}</span>
-                <!-- V3.27（D3）：剧本出身在推演轨道下仍可选，但明确标注（不背主线义务） -->
-                <span v-if="track === 'B' && fc.crossTrackNote" class="route-tag cross">{{ fc.crossTrackNote }}</span>
-              </span>
-              <span class="route-desc">{{ hasFamilyMain(track, fc.id) && mode !== 'classic' ? '随族中长辈在黎泾村办事，尚未测窍。' : fc.desc }}</span>
-              <!-- V3.27（D3）：出身三要素（籍贯 / 家世 / 灵根） -->
-              <span v-if="!hasFamilyMain(track, fc.id) || mode === 'classic'" class="route-origin">
-                籍贯：{{ fc.origin.homeland }} ｜ 家世：{{ fc.origin.house }} ｜ 灵根：{{ fc.origin.root }}
-              </span>
-              <span v-if="!hasFamilyMain(track, fc.id) || mode === 'classic'" class="route-bonus">{{ fc.bonus }}</span>
-            </span>
-          </label>
-        </div>
-
-        <div v-if="hasFamilyMain(track, faction)" class="route-list">
-          <div class="field-label">从哪里开始</div>
-          <label v-for="opt in modes" :key="opt.id" class="route" :class="{ picked: mode === opt.id }">
-            <input class="route-radio" type="radio" v-model="mode" :value="opt.id" />
-            <span class="route-body"><b class="route-name">{{ opt.label }}</b>
-              <span class="route-desc">{{ opt.desc }}</span>
-            </span>
-          </label>
-        </div>
-        <div class="form-actions">
-          <!-- V3.26（D1）：二次确认——与「道胎此生一次」同一条告知纪律 -->
-          <button v-if="!confirming" class="start-btn" style="flex:1;" @click="start">踏入仙途</button>
-          <div v-if="confirming" class="track-confirm">
-            <div class="track-confirm-title">{{ pendingTrack?.name }}</div>
-            <pre class="track-confirm-body">{{ pendingTrack?.detail }}</pre>
-            <div class="track-confirm-actions">
-              <button class="start-btn" style="flex:1;" @click="confirmStart">确认，踏入{{ track === 'A' ? '剧本' : '推演' }}</button>
-              <button class="slot-mini-btn" @click="confirming = false">再想想</button>
+  <main class="cover" :style="{ '--moon': moon }">
+    <div class="book">
+      <div class="art" aria-hidden="true"><span>望月初修</span></div>
+      <section>
+        <div class="eyebrow">问 道　·　家 族 修 仙</div>
+        <h1>玄鉴仙族</h1>
+        <template v-if="!showForm && !library">
+          <p>眉尺河畔，鱼篓里透出一线青光。<br>那年，你刚满十三岁。</p>
+          <button v-if="recent" class="main-btn" @click="resume">继续修仙 <small>{{ recent.label }}</small></button>
+          <button :class="{'main-btn': !recent}" @click="showForm=true">开始修仙</button>
+          <button class="link" @click="library=true">存档与恢复</button>
+        </template>
+        <template v-else-if="library">
+          <h2>存档与恢复</h2>
+          <small>望月初修 A3 · 基于 {{ VERSION_LABEL }} · {{ VERSION_TAGLINE }}</small>
+          <div class="saves">
+            <div class="row" v-for="c in chapters" :key="c.key">
+              <button @click="$emit('resume', c.key)">{{ c.label }}<small>{{ new Date(c.savedAt).toLocaleString() }}</small></button>
+              <button class="remove" @click="removeEntry(c.key)">{{ removing === c.key ? '确认删除' : '删除' }}</button>
             </div>
+            <button v-for="s in slots" :key="s.id" @click="$emit('continue',s.id)">{{ slotLabel(s.id) }} · {{ s.label }}</button>
           </div>
-          <button class="back-btn" @click="showForm = false">返回</button>
-        </div>
-      </div>
+          <button class="main-btn" @click="$emit('restore')">从 XJ1 存档码恢复</button>
+          <button class="link" @click="library=false">返回</button>
+        </template>
+        <form v-else @submit.prevent="start">
+          <label>姓名<input v-model="name" maxlength="16" placeholder="李玄真"></label>
+          <details>
+            <summary>{{ factionOptions.find(f=>f.id===faction)?.name }} · {{ hasFamilyMain(track,faction) ? modes.find(m=>m.id===mode)?.label : '自由历练' }}　更改</summary>
+            <label>轨道<select v-model="track"><option v-for="t in TRACK_LIST" :key="t.id" :value="t.id">{{ t.name }}</option></select></label>
+            <label>出身<select v-model="faction"><option v-for="fc in factionOptions" :key="fc.id" :value="fc.id">{{ fc.name }}</option></select></label>
+            <label v-if="hasFamilyMain(track,faction)">开篇<select v-model="mode"><option v-for="m in modes" :key="m.id" :value="m.id">{{ m.label }}</option></select></label>
+            <p>{{ hasFamilyMain(track,faction) ? modes.find(m=>m.id===mode)?.desc : factionOptions.find(f=>f.id===faction)?.desc }}</p>
+          </details>
+          <p v-if="confirming">{{ pendingTrack.tagline }}。开局后无法更换轨道。</p>
+          <button class="main-btn">{{ confirming ? '确认推演' : '踏入仙途' }}</button>
+          <button type="button" class="link" @click="showForm=false;confirming=false">返回</button>
+        </form>
+      </section>
     </div>
-  </div>
+  </main>
 </template>
-
 <script setup lang="ts">
 import { computed, ref, watch, onMounted } from 'vue';
 // V3.27（D3）：出身模板池（按轨道过滤）
@@ -126,13 +48,15 @@ import { templatesForTrack, type FactionId } from '../data/faction-config';
 // V3.26（阶段 D / D1）：世界轨道
 import { TRACKS, TRACK_LIST, DEFAULT_TRACK, hasFamilyMain, type Track } from '../engine/track';
 import { VERSION_LABEL, VERSION_TAGLINE } from '../version';
+const moon = 'url("' + new URL('../assets/scenes/wy_moon.webp', import.meta.url).href + '")';
+const library = ref(false);
 import { listSaves, AUTO_SAVE_SLOT, type SaveSlotMeta } from '../engine/save';
 
 import { chapterList, forgetChapter, hasReadPrologue } from '../engine/chapter_saves';
 import type { Opening } from '../engine/new_game';
 const mode = ref<Opening>('wangyue');
 const modes = [
-  { id: 'wangyue', label: '望月初修 · 序章', desc: '扮演十三岁的旁支少年，亲历拾镜、白事与送别。本次开放至第八年春，测窍前可存档。' },
+  { id: 'wangyue', label: '望月初修', desc: '扮演十三岁的旁支少年，亲历拾镜、白事与送别。再入静室凝轮，学习金光术。' },
   { id: 'recap', label: '快速回顾', desc: '略去过场，三件家事仍由你定夺。' },
   { id: 'classic', label: '旧版 · 家族主线', desc: '从祠堂开窍开始，沿用旧修行路线。' },
 ].filter(opt => opt.id !== 'recap' || hasReadPrologue());
@@ -161,9 +85,14 @@ function slotLabel(id: number): string {
   return id === AUTO_SAVE_SLOT ? '自动' : `第${id}档`;
 }
 
-function continueLatest() {
-  const first = slots.value[0];
-  if (first) emit('continue', first.id);
+const recent = computed(() => {
+  const c = chapters.value[0], s = slots.value[0];
+  return c && (!s || c.savedAt >= s.savedAt) ? c : s;
+});
+function resume() {
+  const item = recent.value;
+  if (item && 'key' in item) emit('resume',item.key);
+  else if (item) emit('continue',item.id);
 }
 
 const emit = defineEmits<{
@@ -201,189 +130,21 @@ function start() {
   }
   emit('start', name.value.trim() || '李玄真', faction.value, track.value, hasFamilyMain(track.value, faction.value) ? mode.value : 'classic');
 }
-function confirmStart() {
-  confirming.value = false;
-  emit('start', name.value.trim() || '李玄真', faction.value, track.value, 'classic');
-}
 </script>
-
 <style scoped>
-.chronicles { max-height: 25vh; overflow: auto; margin: .5rem 0; color: var(--accent); }
-.chapter-row { display: flex; gap: .4rem; margin: .45rem 0; }
-.chapter-row button:first-child { flex: 1; }
-
-/* V3.5：进入页重做——内容可滚动、字号放大、按视窗自适应（小窗压缩不裁切） */
-/* V3.26（D1）：轨道二次确认面板 */
-.track-confirm { width: 100%; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
-.track-confirm-title { color: var(--gold); font-weight: 700; margin-bottom: 6px; }
-.track-confirm-body { white-space: pre-wrap; font-family: inherit; font-size: .84em; line-height: 1.65; color: var(--ink-soft); margin: 0 0 8px; }
-.track-confirm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-
-.title-screen {
-  position: absolute;
-  inset: 0;
-  background: var(--bg);
-  overflow-y: auto;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 24px 16px 40px;
-}
-
-.title-inner {
-  width: 100%;
-  max-width: 720px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  margin: auto 0;               /* 空间足够时垂直居中；不足时随滚动 */
-}
-
-.title-main {
-  font-size: clamp(2.4rem, 8.5vw, 4.4rem);
-  color: var(--accent);
-  letter-spacing: .18em;
-  line-height: 1.25;
-  text-indent: .18em;           /* 抵消末字字距，视觉居中 */
-  margin-bottom: 6px;
-}
-.title-sub {
-  font-size: clamp(1rem, 2.6vw, 1.3rem);
-  color: var(--ink-soft);
-  letter-spacing: .12em;
-  margin-bottom: 14px;
-}
-.title-version {
-  font-size: clamp(.82rem, 1.9vw, .95rem);
-  color: var(--gold3);
-  letter-spacing: .18em;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 4px 16px;
-  margin-bottom: 22px;
-  white-space: nowrap;
-}
-.intro {
-  font-size: clamp(1rem, 2.5vw, 1.18rem);
-  color: var(--ink-soft);
-  line-height: 2.05;
-  margin-bottom: 26px;
-}
-.intro .hl { color: var(--accent); }
-.intro .hl2 { color: var(--accent2); }
-
-.start-btn {
-  background: var(--accent);
-  border: 1px solid var(--accent);
-  color: #fff;
-  font-family: inherit;
-  font-size: clamp(1.05rem, 2.4vw, 1.2rem);
-  font-weight: 700;
-  letter-spacing: .14em;
-  padding: 13px 44px;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: background .15s;
-}
-.start-btn:hover { background: var(--jade3); }
-/* V3.22（A0-2）：有档时的层级——「继续修仙」为主、「开始修仙」降为次要 */
-.continue-btn { margin-bottom: 10px; }
-.start-btn.secondary {
-  background: var(--paper3);
-  border-color: var(--line);
-  color: var(--ink-soft);
-}
-.start-btn.secondary:hover { background: var(--paper-dim); }
-.slot-mini { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; width: 100%; max-width: 420px; }
-.slot-mini-btn {
-  background: transparent; border: 1px dashed var(--line); color: var(--ink-soft);
-  border-radius: 8px; padding: 7px 12px; cursor: pointer; font-family: inherit; font-size: .92rem;
-}
-.slot-mini-btn:hover { border-color: var(--accent); color: var(--accent); }
-.back-btn {
-  background: var(--paper3);
-  border: 1px solid var(--line);
-  color: var(--ink-soft);
-  font-family: inherit;
-  font-size: 1.02rem;
-  padding: 13px 20px;
-  border-radius: 10px;
-  cursor: pointer;
-}
-.tip { margin-top: 14px; font-size: .88rem; color: var(--ink-dim); }
-
-.form {
-  width: 100%;
-  max-width: 560px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 22px 20px;
-  text-align: left;
-}
-.form-title { color: var(--accent); font-size: 1.25rem; margin: 0 0 14px; letter-spacing: .08em; }
-.field-label { font-size: .98rem; color: var(--ink-soft); margin-bottom: 6px; display: block; }
-.field-input {
-  width: 100%;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  color: var(--ink);
-  font-family: inherit;
-  font-size: 1.05rem;
-  padding: 10px 12px;
-  border-radius: 8px;
-  user-select: text;
-}
-
-.route-list { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
-.route {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px;
-  cursor: pointer;
-  transition: border-color .15s, background .15s;
-}
-.route:hover { border-color: var(--accent2); }
-.route.picked { border-color: var(--accent); background: rgba(30,95,85,.07); }
-.route-radio { margin-top: 5px; flex-shrink: 0; }
-.route-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.route-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.route-tag.cross { background: var(--gold); color: var(--bg, #1a1a1a); opacity: .9; }
-.route-origin { font-size: .84rem; color: var(--ink-dim); line-height: 1.6; }
-.route-name { font-size: 1.12rem; color: var(--ink); }
-.route-tag {
-  font-size: .82rem; color: var(--accent2);
-  border: 1px solid var(--accent2); border-radius: 6px; padding: 0 6px;
-}
-.route-desc { font-size: .95rem; color: var(--ink-soft); line-height: 1.75; }
-.route-bonus { font-size: .86rem; color: var(--gold3); }
-
-.form-actions { display: flex; gap: 10px; margin-top: 18px; }
-
-/* 视窗偏矮/偏窄：压缩留白，保证完整可见（不足则由外层滚动） */
-@media (max-height: 820px) {
-  .title-screen { padding: 16px 14px 28px; }
-  .title-main { margin-bottom: 2px; }
-  .title-sub { margin-bottom: 10px; }
-  .title-version { margin-bottom: 14px; }
-  .intro { line-height: 1.95; margin-bottom: 18px; }
-}
-@media (max-height: 620px) {
-  .title-inner { margin: 0; }
-  .title-screen { justify-content: flex-start; }
-  .intro b.hl2 { display: inline; }
-}
-@media (max-width: 420px) {
-  .title-main { letter-spacing: .1em; text-indent: .1em; }
-  .form { padding: 16px 14px; }
-  .route { padding: 10px; }
-}
+.cover{height:100%;overflow:auto;display:flex;padding:4vh 4vw;background:linear-gradient(115deg,#0e302feb,#163734ba),var(--moon) center/cover}
+.book{margin:auto;display:grid;grid-template-columns:1.18fr 1fr;width:min(970px,100%);min-height:min(600px,84vh);background:#fcf6e9;box-shadow:0 25px 70px #051d1d80;outline:1px solid #cdad7090;outline-offset:6px}
+.art{position:relative;background:var(--moon) 45% center/cover}
+.art span{position:absolute;top:8%;right:7%;writing-mode:vertical-rl;letter-spacing:.3em;color:#fff2da;background:#933d2b;padding:12px 6px 8px;border:3px double #f2d5a2}
+section{padding:clamp(24px,5vw,64px);align-self:center;text-align:center;min-width:0}
+.eyebrow,small{font-size:.8rem;opacity:.85}.eyebrow{color:#82612e;letter-spacing:.15em}
+h1{font-size:clamp(2rem,4vw,3.2rem);letter-spacing:.14em;color:#163e36;margin:.25em auto .62em}
+p{line-height:2;color:#635d4f;margin:1rem auto}
+button,input,select,summary{padding:12px;border:1px solid #bdb59c;border-radius:5px;font:inherit;color:#18473e;background:#fffaf1;cursor:pointer}
+button{width:100%;margin-top:10px}.main-btn{color:#fff9ea;background:#195348;border-color:#195348;letter-spacing:.2em}
+small{display:block;letter-spacing:0;margin-top:5px}.link,.remove{border:0;background:none}.remove{width:auto;white-space:nowrap}
+button:hover,summary:hover{box-shadow:inset 0 0 0 1px #ab8a50}
+label,.row{display:flex;gap:10px;align-items:center}label{margin:10px 0}input,select{flex:1;min-width:0}
+.saves{max-height:34vh;overflow:auto}summary{font-size:.94rem}details p{font-size:.9rem}
+@media(max-width:720px){.book{grid-template-columns:100%;min-height:0}.art{height:clamp(145px,32vh,300px);background-position:center 29%}section{padding:22px}h1{margin-bottom:12px}p{margin:8px 0}.cover{padding:18px}}
 </style>

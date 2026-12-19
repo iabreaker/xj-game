@@ -7,7 +7,10 @@ import { cardMetaOf } from '../data/npc_cards';
 
 export type Prologue = {
   version: 1;
-  node: 'M01' | 'home' | 'gate' | 'M02' | 'M03' | 'M04';
+  node: 'M01' | 'home' | 'gate' | 'M02' | 'M03' | 'M04' | 'oath' | 'M05' | 'ready' | 'M06' | 'practice' | 'M07';
+  breath?: number;
+  demo?: 'arrow' | 'target';
+  bothDemos?: boolean;
   recap: boolean;
   river?: 'cover' | 'path';
   duty?: 'book' | 'men';
@@ -61,16 +64,53 @@ export const pages = {
   M04: {
     title: '檐下送别', place: '黎泾村 · 李宅正院',
     story: '雨一停，院里只剩下一行淡淡的脚印。尺泾已随司元白去了青穗峰，往后便靠家书往来。项平收起木简，唤你到正院等候测窍。',
-    voice: '序章完 · 下回「旁支测窍」', short: '', options: [],
+    voice: '「过来，把手放在这里。」', short: '', options: [['test','请项平测窍','前往正院']],
+  },
+  oath: {
+    title:'旁支测窍', place:'李宅 · 正院', short:'',
+    story:'指下微微发热，一缕清气沿手腕缓缓游走。项平在名册上点了一笔。「天生灵窍。今日交给你的法门，只许自修。」',
+    voice:'「族中传法，你可守密？」',
+    options:[['promise','应诺守密，领法','青元养轮法 · 路资 4 灵石']],
+  },
+  M05: {
+    title:'初凝玄景', place:'李宅 · 静室', short:'',
+    story:'你翻开薄册，依图端坐。气息掠过舌尖，慢慢沉入丹田。每次吐纳可收拢二十七缕清气。',
+    voice:'以八十一缕清气，凝成第一轮。',
+    options:[['breathe','照法吐纳','行动力 −1'],['finish','修至凝轮','按剩余次数扣除行动力']],
+  },
+  ready: {
+    title:'一潭初成', place:'李宅 · 静室', short:'',
+    story:'最后一缕清气落下。你闭着眼，却看见一潭清水映着天光。玄景轮成，窗外竹叶摩挲的声音忽然近了。',
+    voice:'通崖在门外招手。「走，去试试你这身修为。」',
+    options:[['yard','去演武场','随通崖试术']],
+  },
+  M06: {
+    title:'一束金光', place:'李宅 · 演武场', short:'',
+    story:'通崖把一页抄本压在弓架上，拇指抵住无名指，示意你照着掐诀。你跟着试了几遍，指间隐约透出暖意。',
+    voice:'「先把这道诀记牢。」',
+    options:[['learn','研读金光术','记下指诀，再选试法']],
+  },
+  practice: {
+    title:'初试金光', place:'李宅 · 演武场', short:'',
+    story:'一丈外立着草裹的木靶。通崖解下箭囊，抽出一支羽箭，搁在你手边。',
+    voice:'「这一道光，你想落在哪里？」',
+    options:[['target','直射木靶','行动力 −1'],['arrow','附在箭上','行动力 −1']],
+  },
+  M07: {
+    title:'秋阳的果子', place:'李宅 · 正院', short:'',
+    story:'回到正院，李秋阳正在廊下踱步。见你过来，他摊开手，掌心沾着一点红色的果汁。',
+    voice:'「我今日吐纳时有些不对劲。你说，是不是我练岔了？」', options:[],
   },
 } as const;
 
 // 选择本身就是对应节点的结算凭据。回顾只跳过两段无分支的过场。
 export function validPrologue(c: Prologue, year: number): boolean {
-  const i = ['M01', 'home', 'gate', 'M02', 'M03', 'M04'].indexOf(c.node);
+  const i = ['M01', 'home', 'gate', 'M02', 'M03', 'M04', 'oath', 'M05', 'ready', 'M06', 'practice', 'M07'].indexOf(c.node);
   return c.version === 1 && typeof c.recap === 'boolean' && i >= 0
-    && (c.askedBoth === undefined || (i === 5 && c.askedBoth === true))
-    && !(c.recap && (i === 1 || i === 2)) && year === [1, 1, 3, 3, 8, 8][i]
+    && (c.askedBoth === undefined || (i >= 5 && c.askedBoth === true))
+    && !(c.recap && (i === 1 || i === 2)) && year === (i <= 1 ? 1 : i <= 3 ? 3 : 8)
+    && (i < 7 ? c.breath === undefined : i === 7 ? [0,27,54].includes(c.breath ?? -1) : c.breath === 81)
+    && (i < 11 ? c.demo === undefined && !c.bothDemos : c.demo === 'arrow' || c.demo === 'target')
     && (i > 0 ? c.river === 'cover' || c.river === 'path' : c.river === undefined)
     && (i > 3 ? c.duty === 'book' || c.duty === 'men' : c.duty === undefined)
     && (i > 4 ? c.question === 'seal' || c.question === 'bag' : c.question === undefined);
@@ -103,9 +143,14 @@ export function actInPrologue(action: string): boolean {
   const p = usePlayerStore(), c = p.wangyue;
   if (!c || !validPrologue(c, p.year) || !getNPCRuntimes()) return false;
   const rt = getNPCRuntimes()!;
-  if (c.node === 'M04' && action === 'ask' && !c.askedBoth) {
+  if (c.question && action === 'ask' && !c.askedBoth) {
     c.askedBoth = true;
     p.addLog('在正院补问了送别那日的另一件事。', 'main');
+    return true;
+  }
+  if (c.node === 'M07' && action === 'review' && !c.bothDemos) {
+    c.bothDemos = true;
+    p.addLog('回看通崖示范的另一种用法。', 'main');
     return true;
   }
   if (!pages[c.node].options.some(row => row[0] === action)) return false;
@@ -142,6 +187,50 @@ export function actInPrologue(action: string): boolean {
       rt.li_chijing.locationUntil = 25;
       p.addLog('尺泾随司元白离家。玉印、储物袋与三卷木简留在正院。', 'main');
       c.node = 'M04';
+      break;
+    case 'M04':
+      c.node = 'oath';
+      break;
+    case 'oath':
+      p.gongfa = 'gfa_taiyin_y1';
+      p.gongfaLearned = [p.gongfa];
+      p.dao = 'taiyin';
+      p.zhong = false;
+      p.lingshi += 4;
+      p.addLog('测得天生灵窍，守密领法，获路资四灵石。', 'main');
+      c.breath = 0;
+      c.node = 'M05';
+      break;
+    case 'M05': {
+      if (action === 'finish' && !c.breath) return false;
+      const cost = action === 'finish' ? (81 - c.breath!) / 27 : 1;
+      if (p.ap < cost) return false;
+      p.ap -= cost;
+      c.breath = c.breath! + cost * 27;
+      if (c.breath === 81) {
+        p.realm = 1;
+        p.minor = p.xw = 0;
+        p.addLog('凝成玄景轮，踏入胎息。', 'cultivate');
+        c.node = 'ready';
+      }
+      break;
+    }
+    case 'ready':
+      useWorldStore().currentSubScene = 'yanwu';
+      c.node = 'M06';
+      break;
+    case 'M06':
+      if (!p.spells.includes('jinguang')) p.spells.push('jinguang');
+      p.addLog('习得金光术。', 'cultivate');
+      c.node = 'practice';
+      break;
+    case 'practice':
+      if (p.ap < 1 || !p.spells.includes('jinguang')) return false;
+      p.ap--;
+      c.demo = action === 'arrow' ? 'arrow' : 'target';
+      p.addLog(c.demo === 'arrow' ? '金光附箭，光华久久不散。' : '金光正中木靶。', 'main');
+      useWorldStore().currentSubScene = 'zhengyuan';
+      c.node = 'M07';
       break;
     default: return false;
   }
