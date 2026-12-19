@@ -13,6 +13,10 @@ export interface QuestChoice {
   text: string;
   consequence: string;
   effect?: EventEffect;
+  years?: number; // 选定的铸基耗时
+  equip?: string; // 抉择承诺的实际主修功法
+  scenes?: string[]; // 采气地点（主场景，含下属子场景）
+  requiresFlag?: string;
 }
 
 export interface Quest {
@@ -71,20 +75,20 @@ export const MAIN_QUESTS: Quest[] = [
   },
   {
     id: 'q1_2', name: '功法抉择', type: 'main', chapter: 1,
-    desc: '在李家四门养轮功法中选择道统方向。',
+    desc: '向李尺泾请教功法，决定接下来以哪一门为主修。',
     steps: [
       { id: 's1', desc: '与李尺泾讨论道统', action: 'talk', target: 'li_chijing' },
       {
-        id: 's2', desc: '选择道统方向', action: 'choose_dao', target: 'taiyin',
-        prompt: '胎息期决断，过则不可逆——此后功法、神通、果位皆由此定。',
+        id: 's2', desc: '选择主修或继续请教', action: 'choose_dao',
+        prompt: '这次决定当前的主修功法。筑基前可在修炼页改修，已采气时请先完成破境。',
         choices: [
-          { id: 'taiyin', text: '太阴本命（李家正脉）', consequence: '族中资源全开 · 月华加成最高', effect: { daoxing: 5, flag: 'dao_taiyin', note: '你选了太阴。李家四部养轮功法向你敞开，夜里望月湖的月华最认你。' } },
-          { id: 'yuzhen', text: '玉真辅修（守正持重）', consequence: '防御见长 · 李家资源 −15%', effect: { daoxing: 3, flag: 'dao_yuzhen', note: '你选了玉真。族老没有多说什么，只是把库房的钥匙收了回去。' } },
-          { id: 'yinyang', text: '阴阳同道（广博而不精）', consequence: '功法池更宽 · 突破稍缓', effect: { daoxing: 2, flag: 'dao_yinyang', note: '你选了阴阳。李尺泾皱眉看了你很久，最后只说：「路是你自己的。」' } },
+          { id: 'taiyin', equip: 'gfa_taiyin_y3', text: '主修太阴吐纳养轮经', consequence: '转为太阴道 · 道行 +5', effect: { daoxing: 5, flag: 'dao_taiyin', note: '你以太阴吐纳养轮经为主修。' } },
+          { id: 'yuzhen', equip: 'gfa_yuzhen_y1', text: '主修叩庭宿卫诀所附养轮法', consequence: '转为玉真道 · 道行 +3', effect: { daoxing: 3, flag: 'dao_yuzhen', note: '你以叩庭宿卫诀所附养轮法为主修。' } },
+          { id: 'yinyang', text: '打听阴阳同修之理', consequence: '保留当前主修 · 道行 +2', effect: { daoxing: 2, flag: 'dao_yinyang', note: '你向李尺泾请教阴阳之理，眼下仍按原法修行。' } },
         ],
       },
     ],
-    rewards: { spell: 'jinguang' },
+    rewards: {},
     prereq: ['q1_1'],
   },
   {
@@ -136,11 +140,11 @@ export const MAIN_QUESTS: Quest[] = [
       { id: 's1', desc: '胎息六轮圆满', action: 'cultivate', target: 'taixi_full' },
       {
         id: 's2', desc: '采气定基（需非仅止胎息的功法）', action: 'caiqi', target: 'done',
-        prompt: '散功重修，采天地之气定基。气自何处来，根便扎在何处。',
+        prompt: '先到采气地点，在此选定，再去修炼页确认花费。采气成功后才结算，动身前可改选。',
         choices: [
-          { id: 'in_sect', text: '在青池宗静室采气', consequence: '稳妥 · 青池宗好感+2', effect: { daoxing: 4, factionGoodwill: { faction: '青池宗', delta: 2 }, flag: 'caiqi_sect', note: '你在青池宗的静室里坐了四十九日。窗外雨落了三个时辰。' } },
-          { id: 'at_home', text: '回望月湖旧宅采气', consequence: '月华采气 · 李家好感+2', effect: { daoxing: 4, yuehua: 20, npcGoodwill: [{ npc: 'li_tongya', delta: 2 }], flag: 'caiqi_home', note: '你在旧宅的檐下采气。母亲替你守着门，一直到天亮。' } },
-          { id: 'wild', text: '大黎山野地采气（险）', consequence: '道行+8 · 有惊扰', effect: { daoxing: 8, reputation: -1, flag: 'caiqi_wild', note: '你在山野里采气，被两拨妖兽嗅到了气息。气是采成了，衣服也撕了。' } },
+          { id: 'in_sect', scenes: ['xiuyue_zong'], requiresFlag: 'joined_qingchi', text: '在青池宗静室采气', consequence: '道行 +4 · 青池宗好感 +2', effect: { daoxing: 4, factionGoodwill: { faction: '青池宗', delta: 2 }, flag: 'caiqi_sect', note: '你在青池宗的静室里采气。窗外雨落了三个时辰。' } },
+          { id: 'at_home', scenes: ['wangyue_home'], text: '回望月湖旧宅采气', consequence: '道行 +4 · 月华 +20 · 李通崖好感 +2', effect: { daoxing: 4, yuehua: 20, npcGoodwill: [{ npc: 'li_tongya', delta: 2 }], flag: 'caiqi_home', note: '你在旧宅的檐下采气。母亲替你守着门，一直到天亮。' } },
+          { id: 'wild', scenes: ['dali_shan_foot', 'dali_shan_deep'], text: '在大黎山脚或深山采气', consequence: '道行 +8 · 声望 −1', effect: { daoxing: 8, reputation: -1, flag: 'caiqi_wild', note: '你在山野里采气，被两拨妖兽嗅到了气息。气是采成了，衣服也撕了。' } },
         ],
       },
       { id: 's3', desc: '闭关破入练气', action: 'breakthrough', target: 'lianqi' },
@@ -148,11 +152,11 @@ export const MAIN_QUESTS: Quest[] = [
       { id: 's5', desc: '服遂元丹', action: 'suiyuan', target: 'done' },
       {
         id: 's6', desc: '兵解铸仙基（须筑基篇主修功法）', action: 'breakthrough', target: 'zhuji',
-        prompt: '六轮兵解，一次铸成。铸得稳，仙基就长；铸得急，就要拿命换。',
+        prompt: '在此选择闭关方式，再到修炼页实际铸基。铸成后才结算。',
         choices: [
-          { id: 'steady', text: '稳铸三年', consequence: '仙基稳固 · 耗时最久', effect: { daoxing: 6, flag: 'zhuji_steady', note: '你在静室里坐了三年。出关那日，仙基「浩瀚海」自成气象。' } },
-          { id: 'quick', text: '急铸一年', consequence: '省两年光阴 · 铸基失败风险高', effect: { reputation: 2, flag: 'zhuji_quick', note: '你只坐了一年。仙基成了，但总觉得缺了一块。' } },
-          { id: 'guard', text: '请长辈护法（耗寿元）', consequence: '寿元−2 · 成功最稳', effect: { lifespan: 2, daoxing: 4, flag: 'zhuji_guard', note: '族中长辈在外替你挡了三日。他说：「我这把年纪，替你挡这一回不算什么。」' } },
+          { id: 'steady', years: 3, text: '稳铸三年', consequence: '仙基稳固 · 耗时最久', effect: { daoxing: 6, flag: 'zhuji_steady', note: '你在静室里坐了三年。出关那日，仙基自成气象。' } },
+          { id: 'quick', years: 1, text: '急铸一年', consequence: '省两年光阴 · 铸基失败风险高', effect: { reputation: 2, flag: 'zhuji_quick', note: '你只坐了一年。仙基成了，但总觉得缺了一块。' } },
+          { id: 'guard', years: 2, text: '请长辈护法（耗寿元）', consequence: '闭关两年 · 成功后寿元 −2、道行 +4', effect: { lifespan: 2, daoxing: 4, flag: 'zhuji_guard', note: '族中长辈在外替你挡了三日。他说：「我这把年纪，替你挡这一回不算什么。」' } },
         ],
       },
     ],

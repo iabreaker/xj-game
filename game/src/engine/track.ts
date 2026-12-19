@@ -21,7 +21,7 @@ export interface TrackMeta {
   detail: string;
   /** 是否受原著命数硬约束（`applyScriptedDeath`） */
   fateBound: boolean;
-  /** 是否有家族主线（`MAIN_QUESTS` 自动接取） */
+  /** 轨道是否支持家族主线，具体出身由 hasFamilyMain 判断。 */
   hasMainLine: boolean;
   /** 是否使用李家字辈命名 */
   liGenerations: boolean;
@@ -33,14 +33,14 @@ export const TRACKS: Record<Track, TrackMeta> = {
   A: {
     id: 'A',
     name: '剧本 · 原著年表',
-    tagline: '按原著走：生卒有定数，主线有归处',
+    tagline: '望月李氏可走家族主线，其他出身按原著年表自由历练',
     detail:
       '**剧本模式**：以原著年表为骨。\n'
       + '· 载有生卒年的人物按原著命数身故（其中 2 位为不可改写的红线）；\n'
-      + '· 李家玄鉴主线（q1_1 起）照常自动接取；\n'
+      + '· 望月李氏自动接取玄鉴主线，其他出身自由历练。\n'
       + '· 世界大事件按原著纪年依次发生；\n'
       + '· 族中后辈沿用李家字辈命名。\n\n'
-      + '这是本作的**完整剧本**，也是内容最厚的一条路。',
+      + '初次游玩，推荐从望月李氏起步。',
     fateBound: true,
     hasMainLine: true,
     liGenerations: true,
@@ -67,15 +67,20 @@ export const TRACKS: Record<Track, TrackMeta> = {
 export const TRACK_LIST: TrackMeta[] = [TRACKS.A, TRACKS.B];
 export const DEFAULT_TRACK: Track = 'A';
 
+/** 只有原著剧本的望月李氏提供家族主线。 */
+export function hasFamilyMain(track: Track, faction: string): boolean {
+  return TRACKS[track].hasMainLine && faction === 'lijia';
+}
+
 /**
  * **模块级运行时轨道**（唯一同步点）。
  *
  * 为什么不直接读 `useWorldStore().track`：`world.ts` 已 import 本模块（`normalizeTrack`），
  * 若本模块再 import store 即形成循环（本项目既有纪律：纯判据模块零依赖）。
  * 故采用与 `engine/npc_ai.currentRuntimes` 同款范式——**模块级可变状态 + 显式同步**：
- *   · 写入端：`world.setTrack()` / `world.normalizeTrackField()`（以及读档后的归一化）；
+ *   · 写入端：`world.setTrack()` / `world.hydrate()`（以及读档后的归一化）；
  *   · 读取端：各消费点用 `isTrackB()`。
- * ⚠ 存档只是快照，运行时以本变量为准；读档路径必须调用 `syncTrackRuntime()`（见 `engine/snapshot.ts`）。
+ * ⚠ 存档只是快照，运行时以本变量为准；读档路径必须调用 `setTrackRuntime()`（见 `engine/snapshot.ts`）。
  */
 let CURRENT_TRACK: Track = DEFAULT_TRACK;
 

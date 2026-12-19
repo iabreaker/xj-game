@@ -11,7 +11,7 @@
  *
  * 覆盖：
  *   [1] 轨道常量与归一化（未知 → 'A'；旧档行为不变）
- *   [2] 轨道入档（`world.$state` 含 track + JSON 往返）
+ *   [2] 轨道入档（`world.$state` 含 track + 真实快照往返）
  *   [3] 不可中途切换（已开局拒绝，未开局接受）
  *   [4] **分流点双向断言**：命数强制 / 主线接取 / 年表事件 / 字辈命名 —— A 轨原样、B 轨分流
  *   [5] 信息分级（D6）：单调、白名单封闭、边界
@@ -41,6 +41,7 @@ writeFileSync(entry, `
 export { createPinia, setActivePinia } from 'pinia';
 export { usePlayerStore } from '${P('src/stores/player.ts')}';
 export { useWorldStore } from '${P('src/stores/world.ts')}';
+export { captureSnapshot, applySnapshot } from '${P('src/engine/snapshot.ts')}';
 export { useQuestStore } from '${P('src/stores/quest.ts')}';
 export { useTimeStore } from '${P('src/stores/time.ts')}';
 export { initNPCRuntime, getNPCRuntimes, batchYearlyAdvance, applyScriptedDeath } from '${P('src/engine/npc_ai.ts')}';
@@ -91,11 +92,12 @@ console.log('\n[1] 轨道常量与旧档兼容');
 console.log('\n[2] 轨道入档（存档不得静默丢）');
 {
   ok(Object.keys(world.$state).includes('track'), 'world.$state 含 track（铁律 1）');
-  world.track = 'B';
-  const round = JSON.parse(JSON.stringify({ track: world.track }));
-  ok(round.track === 'B', 'JSON 往返保留轨道');
-  world.track = 'A';
-  mod.setTrackRuntime('A');
+  world.setTrack('B');
+  const round = JSON.parse(JSON.stringify(mod.captureSnapshot()));
+  world.setTrack('A');
+  const loaded = mod.applySnapshot(round);
+  ok(loaded.ok && world.track === 'B' && mod.currentTrack() === 'B', '快照往返恢复世界和运行时的轨道');
+  world.setTrack('A');
 }
 
 // ============ [3] 不可中途切换（裁决 2 的强制） ============
@@ -183,8 +185,11 @@ ok(runA2.mainAccepted === true && runA2.scheduled === runA.scheduled && runA2.fa
   const npcSrc = readFileSync(join(ROOT, 'src/engine/npc_ai.ts'), 'utf-8');
   ok(/if \(!isTrackB\(\) && applyScriptedDeath\(r, time\.year\)\)/.test(npcSrc),
     '分流 #2 落点：年度推进首步按轨判定（函数本体未改，A 轨继续依赖）');
-  const questSrc = readFileSync(join(ROOT, 'src/stores/quest.ts'), 'utf-8');
-  ok(/if \(isTrackB\(\)\) return;/.test(questSrc), '分流 #4 落点：`autoAcceptMain` 按轨提前返回');
+  // 之前只匹配源码的一行提前返回，漏掉了推荐和手动接取两个入口。
+  world.track = 'B'; mod.setTrackRuntime('B');
+  ok(!quest.mainLine && !quest.accept('q1_1') && !('q1_1' in player.questProgress),
+    '分流 #4：架空出身不推荐也不能手动接取李家主线');
+  world.track = 'A'; mod.setTrackRuntime('A');
   const evSrc = readFileSync(join(ROOT, 'src/stores/event.ts'), 'utf-8');
   ok(/if \(isTrackB\(\)\) return out;/.test(evSrc), '分流 #3 落点：`collectScheduled` 按轨提前返回');
 }

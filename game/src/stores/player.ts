@@ -16,6 +16,8 @@ import { resolveBreakthroughOutcome } from '@/data/death_outcomes';
 import { INTIMATE_MIN, INTIMATE_MAX, INTIMATE_DEMOTE_TO } from '@/data/relation_rules';
 import { getNPC } from '@/data/npcs';
 import { notifyQuest } from '@/engine/quest_hooks';
+import { hasFamilyMain } from '@/engine/track';
+import { caiqiBlock } from '@/engine/quest_actions';
 import { cultSpeed, daoxingGain } from '@/engine/cultivation';
 // V3.17（T2）：求金结构判定抽离为纯函数引擎（玩家侧与 NPC 侧共用）
 import { qiuJinStructureOf, SEAT_RATE_MOD, QIUJIN_NEED, type SeatType, type QiuJinStructure } from '@/engine/qiujin';
@@ -74,6 +76,11 @@ const INITIAL_PLAYER: PlayerState = {
   completedQuests: [],
   activeQuest: null,
   questProgress: {},
+  caiqi: false,
+  caiqiPlan: undefined,
+  zhujiPlan: undefined,
+  retreatProgress: undefined,
+  suiyuanUsed: false,
   npcRelations: {},
   mirrorFrags: 0,
   mirrorCracks: 0,
@@ -207,7 +214,7 @@ export const usePlayerStore = defineStore('player', {
   state: (): PlayerState => ({
     ...INITIAL_PLAYER,
     inventory: [], spells: [], shentong: [], gongfaLearned: [], log: [], npcRelations: {},
-    questProgress: {}, npcMemory: {}, npcBonds: {}, intimateOrder: {}, npcSuccessor: {},
+    completedQuests: [], questProgress: {}, npcMemory: {}, npcBonds: {}, intimateOrder: {}, npcSuccessor: {},
     commissionOffers: {}, commissionLog: {}, favorTokens: {},
     // V3.22（A0-1）：新声明的三个可变字段同样要重新给字面量
     worldDeclsFired: [], worldFlags: {}, worldDeclChoices: {},
@@ -299,7 +306,9 @@ export const usePlayerStore = defineStore('player', {
       this.lingshi = cfg.lingshi;
       this.reputation = cfg.reputation;
       this.dao = cfg.dao;   // V3.1：出身即定道统（五势力各有本命道）
-      for (const line of cfg.intro) this.addLog(line.replace(/\n/g, ''), 'system');
+      const intro = faction === 'lijia' && !hasFamilyMain(useWorldStore().track, faction)
+        ? ['你在望月湖畔开始自由历练。'] : cfg.intro;
+      for (const line of intro) this.addLog(line.replace(/\n/g, ''), 'system');
       this.addLog(`出身${cfg.name}（${cfg.daoCn}道），${cfg.bonus}。`, 'system');
       // V3.1（4.8）：出生掷命格词条（2~3 条，按品质放大属性）
       this.rollBirthTraits();
@@ -378,6 +387,10 @@ export const usePlayerStore = defineStore('player', {
      */
     equipGongfa(gongfaId: string): boolean {
       if (!this.gongfaLearned.includes(gongfaId)) return false;
+      if (this.caiqi && this.realm === 1 && this.gongfa !== gongfaId) {
+        this.addLog('已采气定基，请先完成练气突破。', 'system');
+        return false;
+      }
       const g = getGongfa(gongfaId);
       if (!g) return false;
       if (this.realm >= 8 && this.dao && g.dao !== this.dao) {
@@ -404,15 +417,13 @@ export const usePlayerStore = defineStore('player', {
         this.addLog('已采气定基，待闭关破境。', 'system');
         return false;
       }
+      const blocked = caiqiBlock(this, useWorldStore().currentScene);
+      if (blocked) {
+        this.addLog(blocked, 'system');
+        return false;
+      }
       const g = this.gongfa ? getGongfa(this.gongfa) : undefined;
-      if (!g) {
-        this.addLog('未修功法，不知采何道之气——先修一部功法。', 'system');
-        return false;
-      }
-      if (g.taixiOnly) {
-        this.addLog(`《${g.name}》仅止胎息，须改换上乘功法方可采气破境。`, 'system');
-        return false;
-      }
+      if (!g) return false;
       const cost = caiqiCost(g);
       if (!this.spendLingshi(cost)) {
         this.addLog(`采气定基需 ${cost} 灵石，灵石不足。`, 'system');

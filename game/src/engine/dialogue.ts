@@ -462,7 +462,7 @@ export function handleDialogueOption(dialogue: Dialogue, optionId: string): Dial
       bumpCount(npc.id, 'quest'); remember(npc.id, 'quested');   // V3.13（NPC-26）：记下"替你办过事"
       // V3.4（T-005）：若下一步是道统抉择（choose_dao），给出明确指引，避免反复点任务选项死循环
       if (nextStep && nextStep.action === 'choose_dao') {
-        newLines.push({ speaker: 'system', text: `（若欲定道，可选「请教道统」——${npc.name}的道，或正是你寻觅的方向。）` });
+        newLines.push({ speaker: 'system', text: `（请在「任务」页选择主修功法，或打听阴阳之理并保留主修。）` });
       }
       break;
     }

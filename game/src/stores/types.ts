@@ -47,6 +47,9 @@ export interface PlayerState {
   shentong: string[];       // 已修神通ID
   gongfa?: string;          // 主修功法ID（V2.7 功法体系）
   gongfaLearned: string[];  // 已学功法（V2.7）
+  retreatProgress?: { key: string; remaining: number }; // 被事件打断的采气或闭关
+  zhujiPlan?: string;
+  caiqiPlan?: string;       // 已选采气地点，尚未扣费或结算
   caiqi?: boolean;          // 已采气定基（胎息→练气前置，V2.7）
   mingshuDao?: string;      // 命数所属道途（采气时掷定）
   suiyuanUsed?: boolean;    // 已服遂元丹（练气→筑基前置，V2.7）

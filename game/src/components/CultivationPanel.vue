@@ -76,11 +76,15 @@
           <div :style="{color: player.caiqi ? 'var(--accent2)' : 'var(--ink-dim)'}">{{ player.caiqi ? '✓ 已采气定基' : '✗ 未采气——须采本道之气定修炼之基（耗灵石，两年功成）' }}</div>
         </div>
         <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
-          <!-- V3.22（A5-2）：采气定基 + 闭关破境合并为一次确认（旧流程两个按钮两次弹窗） -->
-          <button v-if="!player.caiqi" class="action-btn primary" @click="doCaiqiChain">
-            采气定基 → 闭关破入练气（{{ caiqiCostNow }}灵石 · 3年）
-          </button>
-          <button v-else class="action-btn primary" @click="doBiguanLianqi">闭关破入练气（1年）</button>
+          <template v-if="!player.caiqi">
+            <span v-if="caiqiPlanOf(player)">{{ caiqiPlanOf(player)?.text }}</span>
+            <span v-if="caiqiHint">{{ caiqiHint }}</span>
+            <button v-if="caiqiStep(player)" class="action-btn" @click="openQuest">选择采气地点</button>
+            <button class="action-btn primary" :disabled="!!caiqiHint" @click="doCaiqiChain">
+              采气定基 → 闭关破入练气（{{ caiqiCostNow }}灵石 · 余{{ caiqiYears + 1 }}年）
+            </button>
+          </template>
+          <button v-else class="action-btn primary" @click="doBiguanLianqi">{{ lianqiYears ? '闭关破入练气（1年）' : '结算练气突破' }}</button>
         </div>
       </div>
 
@@ -95,7 +99,7 @@
         </div>
         <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
           <button class="action-btn" :disabled="!!player.suiyuanUsed" @click="doFuSuiyuan">服遂元丹</button>
-          <button class="action-btn primary" :disabled="!zhujiReady" @click="doBiguanZhuji(2)">闭关铸仙基（2年 · 愈久愈稳）</button>
+          <button class="action-btn primary" :disabled="!zhujiReady" @click="doBiguanZhuji">{{ zhujiPlanOf(player)?.text || '闭关铸仙基' }}（余{{ zhujiYears }}年）</button>
         </div>
         <div style="font-size:.75em;color:var(--red);margin-top:6px;">⚠ 铸基失败有身陨之险（30%），遂元丹已化。</div>
       </div>
@@ -282,6 +286,8 @@
 
 <script setup lang="ts">
 import { computed, reactive } from 'vue';
+import { caiqiBlock, caiqiPlanOf, caiqiStep, zhujiPlanOf } from '../engine/quest_actions';
+import { remainingYears, runRetreat } from '../engine/retreat';
 import { usePlayerStore } from '../stores/player';
 import { useTimeStore } from '../stores/time';
 import { useWorldStore } from '../stores/world';
@@ -307,6 +313,14 @@ import type { PlayerState } from '../stores/types';
 const player = usePlayerStore();
 const time = useTimeStore();
 const world = useWorldStore();
+const emit = defineEmits<{(e: 'action', action: {type: 'goto_page'; data: {page: string}}): void}>();
+const caiqiHint = computed(() => caiqiBlock(player, world.currentScene));
+const caiqiYears = computed(() => remainingYears('caiqi'));
+const lianqiYears = computed(() => remainingYears('lianqi'));
+const zhujiYears = computed(() => remainingYears('zhuji'));
+function openQuest() {
+  emit('action', {type: 'goto_page', data: {page: 'quest'}});
+}
 
 // ===== V3.3 道号选择（紫府/金丹突破：自定义 + 系统按功法风格随机） =====
 const daoHaoPrompt = reactive<{ show: boolean; candidates: string[]; custom: string; onDone: ((h: string) => void) | null }>({
@@ -372,7 +386,7 @@ function equipGongfa(gid: string) {
   if (player.equipGongfa(gid)) {
     app?.showModal?.('改换功法', `主修功法已改为《${getGongfa(gid)?.name}》。`);
   } else {
-    app?.showModal?.('提示', '筑基后道统锁定，只可改修同道功法。');
+    app?.showModal?.('提示', player.log[0]?.text || '暂不能改修此功法。');
   }
 }
 
@@ -384,40 +398,26 @@ function equipGongfa(gid: string) {
  */
 function doCaiqiChain() {
   const app = (window as any).__APP__;
-  app?.showModal?.(
-    '采气定基 · 闭关破境',
-    `入静室采${daoCnOf(player.dao)}之气，两年功成；功成即闭关一年，破入练气。\n\n期间世界照常运转。`,
+  const where = caiqiPlanOf(player)?.text || '采气定基';
+  app?.showModal?.('采气定基 · 闭关破境',
+    where + '，余' + caiqiYears.value + '年，采成时扣' + caiqiCostNow.value + '灵石。随后闭关一年。遇大事暂停。',
     [{ id: 'yes', text: '入静室' }, { id: 'no', text: '再备备' }],
     (id: string) => {
       if (id !== 'yes') return;
-      if (!player.doCaiqi()) {
-        app?.showModal?.('采气未成', player.log[0]?.text || '采气条件不足。');
-        return;
-      }
-      const changes = time.fastForwardYears(2);
-      const okBiguan = (() => {
-        const more = time.fastForwardYears(1);
-        changes.push(...more);
-        return player.biguanLianqi();
-      })();
-      app?.showModal?.(
-        '采气 · 闭关结果',
-        `采气定基已成（${daoCnOf(player.dao)}之气）。\n闭关一年：${okBiguan ? '破入练气！' : '功亏……（可再行闭关）'}`
-        + (changes.length ? '\n期间：\n' + changes.slice(0, 8).join('\n') : '山中无事。'),
-      );
-    },
-  );
+      const collect = runRetreat('caiqi');
+      const result = collect.ok ? collect.message + '\n' + runRetreat('lianqi').message : collect.message;
+      if (!player.dead) app?.showModal?.('采气 · 闭关结果', result);
+    });
 }
 
 function doBiguanLianqi() {
   const app = (window as any).__APP__;
-  app?.showModal?.('闭关破境', '闭关一年，破入练气。期间世界照常运转。', [
-    { id: 'yes', text: '入关' }, { id: 'no', text: '再备备' },
+  app?.showModal?.('闭关破境', lianqiYears.value ? '闭关一年，期间世界照常运转。' : '闭关已满，继续结算。', [
+    { id: 'yes', text: '继续' }, { id: 'no', text: '再备备' },
   ], (id: string) => {
     if (id !== 'yes') return;
-    const changes = time.fastForwardYears(1);
-    const ok = player.biguanLianqi();
-    app?.showModal?.('闭关结果', (ok ? '破入练气！' : '闭关功亏……') + (changes.length ? '\n闭关期间：\n' + changes.slice(0, 6).join('\n') : ''));
+    const result = runRetreat('lianqi');
+    if (!player.dead) app?.showModal?.('闭关结果', result.message);
   });
 }
 
@@ -430,16 +430,16 @@ function doFuSuiyuan() {
   }
 }
 
-function doBiguanZhuji(years: number) {
+function doBiguanZhuji() {
   const app = (window as any).__APP__;
-  app?.showModal?.('闭关铸仙基', `服丹已毕，入静室闭关 ${years} 年铸仙基（愈久愈稳，逾三反损）。\n\n⚠ 铸基失败有身陨之险（30%）。`, [
+  const plan = zhujiPlanOf(player);
+  const detail = plan ? plan.text + ' · ' + plan.consequence : '常规铸基 · 两年';
+  app?.showModal?.('闭关铸仙基', detail + '。尚余' + zhujiYears.value + '年。铸基失败有身陨之险。', [
     { id: 'yes', text: '入关' }, { id: 'no', text: '再想想' },
   ], (id: string) => {
     if (id !== 'yes') return;
-    const changes = time.fastForwardYears(years);
-    const ok = player.biguanZhuji(years);
-    if (player.dead) return;  // 身陨由App统一处理
-    app?.showModal?.('铸基结果', (ok ? `六轮兵解——铸就仙基「${player.xianji}」！` : '铸基功亏……') + (changes.length ? '\n闭关期间：\n' + changes.slice(0, 6).join('\n') : ''));
+    const result = runRetreat('zhuji');
+    if (!player.dead) app?.showModal?.('铸基结果', result.message);
   });
 }
 

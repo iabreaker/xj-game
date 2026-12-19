@@ -156,7 +156,10 @@ export const useWorldStore = defineStore('world', {
      * @returns 是否接受本次设置
      */
     setTrack(track: 'A' | 'B'): boolean {
-      if (this.track === track) return true;
+      if (this.track === track) {
+        setTrackRuntime(track); // 新建默认剧本时，模块级运行态仍可能来自上一局。
+        return true;
+      }
       const p = usePlayerStore();
       const started = (p.year || 1) > 1 || Object.keys(p.questProgress || {}).length > 0;
       if (started) return false;
@@ -164,12 +167,6 @@ export const useWorldStore = defineStore('world', {
       setTrackRuntime(track);          // 同步模块级运行时（分流点据此判断）
       return true;
     },
-    /** 旧档兼容：读档后把未知/缺失轨道归一化为 'A'（`engine/track.ts`） */
-    normalizeTrackField(): void {
-      this.track = normalizeTrack(this.track);
-      setTrackRuntime(this.track);     // 读档后必须同步，否则分流点仍按上一局轨道判
-    },
-
     /** V3.21（T11）：某持有者**已合道**的权柄数（跨道未满十年者不算） */
     integratedAuthorityCountOf(holder: string): number {
       const reg = this.authorities as Record<string, { holder: string | null; status: string }> | undefined;
@@ -202,6 +199,8 @@ export const useWorldStore = defineStore('world', {
      * 缺项一律回落开局值；`currentScene` 缺失（旧档）时以玩家所在地兜底。
      */
     hydrate(data?: WorldSnapshot, fallbackScene?: string) {
+      this.track = normalizeTrack(data?.track);
+      setTrackRuntime(this.track);   // 兼容旧档，同时清除上一局的运行时轨道
       const baseSeats = data?.seats as SeatRegistry | undefined;
       this.seats = baseSeats && Object.keys(baseSeats).length
         ? baseSeats

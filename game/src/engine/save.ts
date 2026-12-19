@@ -17,6 +17,7 @@
  *   由 `engine/snapshot.ts normalizeSnapshot()` 兼容读取 ⇒ `XJ1.` 旧档可继续导入。
  */
 import type { PlayerState } from '@/stores/types';
+import type { Track } from '@/engine/track';
 
 const DB_NAME = 'xuanjian_wendao';
 const STORE_NAME = 'saves';
@@ -25,6 +26,8 @@ const DB_VERSION = 1;
 
 /** 世界状态快照（席位 / 权柄 / 灵氛转象）——此前完全不入档 */
 export interface WorldSnapshot {
+  /** 无此字段的旧档由 world.hydrate 恢复为原著剧本。 */
+  track?: Track;
   currentScene?: string;
   currentSubScene?: string | null;
   seats?: unknown;

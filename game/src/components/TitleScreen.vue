@@ -37,7 +37,7 @@
         <input id="xj-name" v-model="name" class="field-input" placeholder="李玄真" />
 
         <div class="field-label" style="margin-top:14px;">
-          世界轨道（**不可中途切换**，请先想清楚）
+          世界轨道（选定后不可中途切换）
         </div>
         <!-- V3.26（阶段 D / D1）：轨道选择——剧本（原著年表）／推演（架空世界） -->
         <div class="route-list">
@@ -51,7 +51,7 @@
             <span class="route-body">
               <span class="route-head">
                 <b class="route-name">{{ t.name }}</b>
-                <span class="route-tag">{{ t.id === 'A' ? '完整剧本' : '内容扩充中' }}</span>
+                <span class="route-tag">{{ t.id === 'A' ? '初次推荐' : '内容扩充中' }}</span>
               </span>
               <span class="route-desc">{{ t.tagline }}</span>
             </span>
@@ -59,7 +59,7 @@
         </div>
 
         <div class="field-label" style="margin-top:14px;">
-          出身（三选一，各自道统 / 地点 / 功法均合原著）
+          出身（共 {{ factionOptions.length }} 种，各有起点与功法）
         </div>
         <div class="route-list">
           <label
@@ -72,7 +72,7 @@
             <span class="route-body">
               <span class="route-head">
                 <b class="route-name">{{ fc.name }}</b>
-                <span class="route-tag">{{ fc.tag }}</span>
+                <span class="route-tag">{{ hasFamilyMain(track, fc.id) ? '家族主线' : '自由历练' }}</span>
                 <!-- V3.27（D3）：剧本出身在推演轨道下仍可选，但明确标注（不背主线义务） -->
                 <span v-if="track === 'B' && fc.crossTrackNote" class="route-tag cross">{{ fc.crossTrackNote }}</span>
               </span>
@@ -109,7 +109,7 @@ import { computed, ref, watch, onMounted } from 'vue';
 // V3.27（D3）：出身模板池（按轨道过滤）
 import { templatesForTrack, type FactionId } from '../data/faction-config';
 // V3.26（阶段 D / D1）：世界轨道
-import { TRACKS, TRACK_LIST, DEFAULT_TRACK, type Track } from '../engine/track';
+import { TRACKS, TRACK_LIST, DEFAULT_TRACK, hasFamilyMain, type Track } from '../engine/track';
 import { VERSION_LABEL, VERSION_TAGLINE } from '../version';
 import { listSaves, AUTO_SAVE_SLOT, type SaveSlotMeta } from '../engine/save';
 

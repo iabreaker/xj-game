@@ -127,8 +127,7 @@ function toggleAutoCultivate() {
 const mainHint = computed(() => {
   const line = quest.mainLine;
   if (!line) return null;
-  const step = line.quest.steps[line.stepIdx];
-  const stepDesc = step ? step.desc : '';
+  const stepDesc = quest.mainStepDesc;
   return {
     text: stepDesc ? `${line.quest.name} · ${stepDesc}` : line.quest.name,
     title: `${line.quest.name}\n${stepDesc || ''}`,

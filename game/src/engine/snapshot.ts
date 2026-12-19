@@ -92,6 +92,7 @@ export function captureSnapshot(): GameSnapshot {
     npcRuntimes: deep(serializeRuntimes()) as Record<string, unknown> | undefined,
     dynamicNPCs: deep(getDynamicNPCs()) as unknown[] | undefined,
     world: {
+      track: world.track,
       currentScene: world.currentScene,
       currentSubScene: world.currentSubScene,
       seats: deep(world.seats),
@@ -143,6 +144,12 @@ export function applySnapshot(rawIn: unknown): ApplyResult {
   delete p.npcRuntimes;
   delete p.dynamicNPCs;
   delete p.factionRuntimes;
+  // 旧档或 JSON 省略的可选字段不能沿用当前角色的采气计划或消耗品状态。
+  p.caiqiPlan ??= undefined;
+  p.zhujiPlan ??= undefined;
+  p.retreatProgress ??= undefined;
+  p.caiqi ??= false;
+  p.suiyuanUsed ??= false;
   for (const k of Object.keys(p)) (player as unknown as Record<string, unknown>)[k] = p[k];
 
   // ② 势力运行时
@@ -175,7 +182,7 @@ export function applySnapshot(rawIn: unknown): ApplyResult {
   time.ffRemaining = 0;
   time.clearFeed();
 
-  // ⑤ 世界状态（席位 / 权柄 / 灵氛转象 / 当前场景）——此前完全不入档
+  // ⑤ 世界状态（轨道 / 席位 / 权柄 / 灵氛转象 / 当前场景）——此前完全不入档
   world.hydrate(snap.world, String(p.location || 'wangyue_home'));
 
   // ⑥ 顺延队列回填（存 id，回填失败者如实丢弃，不留空壳）

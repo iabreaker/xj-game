@@ -12,7 +12,8 @@ import { useTimeStore } from './time';
 // V3.22（P0-②③）：隐藏任务触发判定需读当前场景（月圆夜望月湖修炼）
 import { useWorldStore } from './world';
 // V3.26（阶段 D / D2）：轨道分流判据（纯函数，无 store 依赖）
-import { isTrackB } from '@/engine/track';
+import { hasFamilyMain } from '@/engine/track';
+import { caiqiBlock, caiqiPlanOf, equipBlock, zhujiPlanOf } from '@/engine/quest_actions';
 import { ALL_QUESTS, MAIN_QUESTS, getQuest, type Quest, type QuestStep } from '@/data/quests';
 import { registerQuestNotifier } from '@/engine/quest_hooks';
 import { getSpell } from '@/data/spells';
@@ -51,17 +52,18 @@ export function questTriggerMet(q: Quest): boolean {
   return true;
 }
 
-function checkConditionalStep(step: QuestStep): boolean {
+// 只有 undefined 表示动作步骤。条件尚未满足时返回 false，不能用同名通知绕过。
+function checkConditionalStep(step: QuestStep): boolean | undefined {
   const player = usePlayerStore();
   const t = step.target || '';
   const key = `${step.action}:${t}`;
   switch (key) {
-    case 'cultivate:taixi_full':   return player.realm > 1 || (player.realm === 1 && player.minor >= 5);
+    case 'cultivate:taixi_full':   return player.realm > 1 || (player.realm === 1 && player.canBreakthroughMajor);
     case 'cultivate:zhuji_peak':   return player.realm > 8 || (player.realm === 8 && player.minor >= 3);
     case 'cultivate:zifu_5':       return player.realm > 9 || (player.realm === 9 && player.minor >= 4);
-    case 'cultivate:lianqi_full':  return player.realm > 7 || (player.realm === 7 && player.minor >= 8);  // V3.4：练气九层圆满
-    case 'caiqi:done':             return !!player.caiqi;       // V3.4：已采气定基
-    case 'suiyuan:done':           return !!player.suiyuanUsed; // V3.4：已服遂元丹
+    case 'cultivate:lianqi_full':  return player.realm > 7 || (player.realm === 7 && player.canBreakthroughMajor);  // V3.4：练气九层圆满
+    case 'caiqi:done':             return player.realm >= 7 || !!player.caiqi;       // V3.4：已采气定基
+    case 'suiyuan:done':           return player.realm >= 8 || !!player.suiyuanUsed; // V3.4：已服遂元丹
     case 'breakthrough:lianqi':    return player.realm >= 7;
     case 'breakthrough:zhuji':     return player.realm >= 8;
     case 'breakthrough:zifu_1':    return player.realm >= 9;
@@ -86,11 +88,14 @@ function checkConditionalStep(step: QuestStep): boolean {
     const inv = player.inventory.find(i => i.itemId === itemId);
     return (inv?.count || 0) >= parseInt(val, 10);
   }
-  return false;
+  return undefined;
 }
 
 export const useQuestStore = defineStore('quest', {
   getters: {
+    hasFamilyMain(): boolean {
+      return hasFamilyMain(useWorldStore().track, usePlayerStore().faction ?? 'lijia');
+    },
     /** 进行中任务（含当前步骤索引） */
     activeList(): { quest: Quest; stepIdx: number }[] {
       const player = usePlayerStore();
@@ -126,6 +131,8 @@ export const useQuestStore = defineStore('quest', {
         const q = getQuest(qid);
         if (q && q.type === 'main') return { quest: q, stepIdx: player.questProgress[qid] };
       }
+      // 旧档已经接取的主线仍可继续，自由历练不再推荐新的家族任务。
+      if (!this.hasFamilyMain) return null;
       // 下一个待接主线（前置满足即可）
       for (const q of MAIN_QUESTS) {
         if (player.completedQuests.includes(q.id)) continue;
@@ -135,6 +142,19 @@ export const useQuestStore = defineStore('quest', {
         return { quest: q, stepIdx: 0 };
       }
       return null;
+    },
+    // 历史存档可能已选地点却尚未采气，保留原进度，只修正玩家看到的当前目标。
+    needsCaiqiRepair(): boolean {
+      const p = usePlayerStore();
+      return p.questProgress.q3_1 === 2 && p.realm === 1 && !p.caiqi;
+    },
+    mainStepDesc(): string {
+      if (!this.mainLine) return '';
+      const {quest, stepIdx} = this.mainLine;
+      if (quest.id === 'q3_1' && this.needsCaiqiRepair) return '旧档尚未定气，请到修炼页补采';
+      const plan = caiqiPlanOf(usePlayerStore()) || zhujiPlanOf(usePlayerStore());
+      if (quest.id === 'q3_1' && plan) return plan.text + ' · 去修炼页确认';
+      return quest.steps[stepIdx]?.desc ?? '';
     },
     completedList(): Quest[] {
       const player = usePlayerStore();
@@ -169,6 +189,7 @@ export const useQuestStore = defineStore('quest', {
       const player = usePlayerStore();
       const quest = getQuest(questId);
       if (!quest) return false;
+      if (quest.type === 'main' && !this.hasFamilyMain) return false;
       if (player.completedQuests.includes(questId) || questId in player.questProgress) return false;
       player.questProgress[questId] = 0;
       player.addLog(`【接取任务】${quest.name}——${quest.desc}`, 'quest');
@@ -186,9 +207,7 @@ export const useQuestStore = defineStore('quest', {
      */
     autoAcceptMain() {
       const player = usePlayerStore();
-      // V3.26（阶段 D / D2 分流点 #4）：轨道 B **无家族主线**——架空世界里没有"李家玄鉴线"。
-      //   主线数据与 `prereq` 链一行不改，仅此入口按轨分流；轨道 A 行为不变。
-      if (isTrackB()) return;
+      if (!this.hasFamilyMain) return;
       for (const q of MAIN_QUESTS) {
         if (player.completedQuests.includes(q.id)) continue;
         if (q.id in player.questProgress) continue;
@@ -232,6 +251,8 @@ export const useQuestStore = defineStore('quest', {
       for (const qid of Object.keys(player.questProgress)) {
         this.tryAdvance(qid, action, target);
       }
+      // 旧档可能已办完上一章，直至破境才够资格接下一章。
+      if (action === 'breakthrough' && this.mainLine && !(this.mainLine.quest.id in player.questProgress)) this.autoAcceptMain();
     },
 
     /** 尝试推进某任务（可连续完成多个步骤） */
@@ -245,8 +266,16 @@ export const useQuestStore = defineStore('quest', {
       while (idx < quest.steps.length && guard++ < 10) {
         const step = quest.steps[idx];
         if (!this.stepDone(step, action, target)) break;
+        // 先提交进度，再发效果。同步通知重入时不会再次领取同一份奖励。
+        const collecting = step.action === 'caiqi';
+        const building = step.action === 'breakthrough' && step.target === 'zhuji';
+        const plan = collecting && player.caiqi ? caiqiPlanOf(player)
+          : building ? zhujiPlanOf(player) : undefined;
         idx++;
         player.questProgress[questId] = idx;
+        if (collecting) player.caiqiPlan = undefined;
+        if (building) player.zhujiPlan = undefined;
+        if (plan) useEventStore().applyEffect(plan.effect, plan.text);
         player.addLog(`【任务进展】${quest.name}：${step.desc} ✓`, 'quest');
       }
       if (idx >= quest.steps.length) this.complete(questId);
@@ -254,12 +283,16 @@ export const useQuestStore = defineStore('quest', {
 
     /** 单步骤判定：条件类优先，其次动作+目标匹配 */
     stepDone(step: QuestStep, action?: string, target?: string): boolean {
-      // V3.6：关键节点带抉择项——必须由玩家择一（resolveStepChoice），不得自动推进
+      // 采气提议不是结果。允许已经实际采气或已越境者接续，不能再补发地点奖励。
+      if (step.action === 'caiqi' || (step.action === 'breakthrough' && step.target === 'zhuji')) {
+        return checkConditionalStep(step) === true;
+      }
       if (step.choices?.length) return false;
-      if (checkConditionalStep(step)) return true;
+      const met = checkConditionalStep(step);
+      if (met !== undefined) return met;
       if (!action || step.action !== action) return false;
       if (!step.target) return true;
-      if (step.action === 'cultivate') return true;  // 任意修炼行为
+      if (step.action === 'cultivate') return step.target === 'taiyin_jue'; // 仅入门教学接受通用修炼通知
       if (target === undefined) return false;
       // V3.16（NPC-32）：目标匹配经继承链解析（原目标已由继任者接位时同样算达成）
       return isNpcOrSuccessor(step.target, target);
@@ -270,6 +303,24 @@ export const useQuestStore = defineStore('quest', {
      * 当前步骤若带 choices，则由玩家择一——后果结构化写回（复用事件系统的 applyEffect），
      * 随后推进该步骤，并在《玄鉴纪事》留下「抉择」条目。
      */
+    choiceBlock(questId: string, choiceId: string): string {
+      const player = usePlayerStore();
+      const step = getQuest(questId)?.steps[player.questProgress[questId]];
+      const choice = step?.choices?.find(c => c.id === choiceId);
+      if (!step || !choice) return '这一步已经结束或尚未接取。';
+      if (step.action === 'caiqi') {
+        if (player.realm !== 1 || !player.canBreakthroughMajor || player.caiqi) return '须先胎息六轮圆满且尚未定气。';
+        const reason = caiqiBlock(player, useWorldStore().currentScene, choice);
+        if (reason) return reason;
+        if (player.caiqiPlan === choice.id) return '已选定，去修炼页确认采气。';
+      }
+      if (choice.years) {
+        if (player.realm !== 7 || !player.suiyuanUsed) return '请先服遂元丹。';
+        if (player.zhujiPlan === choice.id) return '已选定，去修炼页确认铸基。';
+      }
+      return equipBlock(player, choice);
+    },
+
     resolveStepChoice(questId: string, choiceId: string): boolean {
       const player = usePlayerStore();
       const quest = getQuest(questId);
@@ -279,13 +330,22 @@ export const useQuestStore = defineStore('quest', {
       const step = quest.steps[idx];
       if (!step?.choices?.length) return false;
       const choice = step.choices.find(c => c.id === choiceId);
-      if (!choice) return false;
+      if (!choice || this.choiceBlock(questId, choiceId)) return false;
+      if (step.action === 'caiqi') {
+        player.caiqiPlan = choice.id;
+        return true;
+      }
+      if (choice.years) {
+        player.zhujiPlan = choice.id;
+        return true;
+      }
+      if (choice.equip && !player.equipGongfa(choice.equip)) return false;
+      player.questProgress[questId] = idx + 1;
 
       // 走事件系统的后果写回（数值 / 好感 / 旗标 / 寿元）
       useEventStore().applyEffect(choice.effect, choice.text);
 
       player.addLog(`【抉择】${quest.name}·${step.desc} → ${choice.text}`, 'main');
-      player.questProgress[questId] = idx + 1;
       player.addLog(`【任务进展】${quest.name}：${step.desc} ✓`, 'quest');
       this.tryAdvance(questId);
       return true;
@@ -296,6 +356,7 @@ export const useQuestStore = defineStore('quest', {
       const player = usePlayerStore();
       const quest = getQuest(questId);
       if (!quest) return;
+      if (!(questId in player.questProgress) || player.completedQuests.includes(questId)) return;
       delete player.questProgress[questId];
       if (!player.completedQuests.includes(questId)) player.completedQuests.push(questId);
       player.activeQuest = null;

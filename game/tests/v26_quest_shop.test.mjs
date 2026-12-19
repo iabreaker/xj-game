@@ -8,99 +8,59 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-// ===== 镜像：任务判定逻辑（stores/quest.ts） =====
-function checkConditionalStep(step, player) {
-  const t = step.target || '';
-  const key = `${step.action}:${t}`;
-  switch (key) {
-    case 'cultivate:taixi_full': return player.realm > 1 || (player.realm === 1 && player.minor >= 5);
-    case 'cultivate:zhuji_peak': return player.realm > 8 || (player.realm === 8 && player.minor >= 3);
-    case 'cultivate:zifu_5': return player.realm > 9 || (player.realm === 9 && player.minor >= 4);
-    case 'breakthrough:zhuji': return player.realm >= 8;
-    case 'breakthrough:zifu_1': return player.realm >= 9;
-    case 'breakthrough:jindan': return player.realm >= 10;
-    case 'breakthrough:daotai': return player.realm >= 11;
-    case 'mirror_restore:full': return player.mirrorCracks >= 7;
-  }
-  if (step.action === 'relationship' && t.includes(':')) {
-    const [npcId, val] = t.split(':');
-    return (player.relations[npcId] || 50) >= parseInt(val, 10);
-  }
-  if (step.action === 'gather' && t.includes(':')) {
-    const [itemId, val] = t.split(':');
-    return (player.inventory[itemId] || 0) >= parseInt(val, 10);
-  }
-  return false;
+import { loadGame } from './lib/load-game.mjs';
+
+const game = loadGame(`
+  export { usePlayerStore } from './src/stores/player';
+  export { useQuestStore } from './src/stores/quest';
+`);
+
+function fixture() {
+  game.setActivePinia(game.createPinia());
+  const player = game.usePlayerStore();
+  const quest = game.useQuestStore();
+  quest.init();
+  return { player, quest };
 }
 
-function stepDone(step, player, action, target) {
-  if (checkConditionalStep(step, player)) return true;
-  if (!action || step.action !== action) return false;
-  if (!step.target) return true;
-  if (step.action === 'cultivate') return true;
-  return step.target === target;
-}
-
-function makePlayer() {
-  return { realm: 1, minor: 0, mirrorCracks: 0, relations: {}, inventory: {}, questProgress: {}, completed: [] };
-}
-
-// ===== 任务闭环测试 =====
 test('任务闭环：接取→enter_scene→talk→完成', () => {
-  const player = makePlayer();
-  const quest = {
-    id: 'sq_trade',
-    steps: [
-      { id: 's1', action: 'enter_scene', target: 'anli_county' },
-      { id: 's2', action: 'enter_scene', target: 'fangshi' },
-      { id: 's3', action: 'talk', target: 'xue_zhanggui' },
-    ],
-  };
-  player.questProgress[quest.id] = 0;
-  const notify = (action, target) => {
-    let idx = player.questProgress[quest.id];
-    let guard = 0;
-    while (idx < quest.steps.length && guard++ < 10) {
-      if (!stepDone(quest.steps[idx], player, action, target)) break;
-      idx++;
-      player.questProgress[quest.id] = idx;
-    }
-    if (idx >= quest.steps.length) {
-      delete player.questProgress[quest.id];
-      player.completed.push(quest.id);
-    }
-  };
-  notify('enter_scene', 'anli_county');
-  assert.equal(player.questProgress[quest.id], 1);
-  notify('enter_scene', 'wangyue_home');  // 错误场景不推进
-  assert.equal(player.questProgress[quest.id], 1);
-  notify('enter_scene', 'fangshi');
-  assert.equal(player.questProgress[quest.id], 2);
-  notify('talk', 'li_mutian');            // 错误NPC不推进
-  assert.equal(player.questProgress[quest.id], 2);
-  notify('talk', 'xue_zhanggui');
-  assert.deepEqual(player.completed, ['sq_trade']);
-  assert.equal(player.questProgress[quest.id], undefined);
+  const { player, quest } = fixture();
+  assert.ok(quest.accept('sq_trade'));
+  quest.notify('enter_scene','anli_county');
+  assert.equal(player.questProgress.sq_trade, 1);
+  quest.notify('enter_scene','wangyue_home');
+  assert.equal(player.questProgress.sq_trade, 1);
+  quest.notify('enter_scene','fangshi');
+  assert.equal(player.questProgress.sq_trade, 2);
+  quest.notify('talk','li_mutian');
+  assert.equal(player.questProgress.sq_trade, 2);
+  quest.notify('talk','xue_zhanggui');
+  assert.ok(player.completedQuests.includes('sq_trade'));
+  assert.equal(player.questProgress.sq_trade, undefined);
 });
 
-test('条件步骤：境界里程碑自动满足（cultivate:taixi_full）', () => {
-  const player = makePlayer();
-  player.realm = 7;  // 已入练气
-  assert.equal(checkConditionalStep({ action: 'cultivate', target: 'taixi_full' }, player), true);
+test('条件步骤：六轮圆满或已越境才能满足 taixi_full', () => {
+  const { player, quest } = fixture();
+  const step = { action:'cultivate', target:'taixi_full' };
+  player.realm = 7;
+  assert.equal(quest.stepDone(step),true);
   player.realm = 1; player.minor = 5;
-  assert.equal(checkConditionalStep({ action: 'cultivate', target: 'taixi_full' }, player), true);
+  assert.equal(quest.stepDone(step,'cultivate'),false);
+  player.xw = 180;
+  assert.equal(quest.stepDone(step),true);
   player.minor = 3;
-  assert.equal(checkConditionalStep({ action: 'cultivate', target: 'taixi_full' }, player), false);
+  assert.equal(quest.stepDone(step),false);
 });
 
 test('条件步骤：好感与收集计数', () => {
-  const player = makePlayer();
-  player.relations['li_xiangping'] = 80;
-  assert.equal(checkConditionalStep({ action: 'relationship', target: 'li_xiangping:80' }, player), true);
-  player.inventory['hexie'] = 99;
-  assert.equal(checkConditionalStep({ action: 'gather', target: 'hexie:100' }, player), false);
-  player.inventory['hexie'] = 100;
-  assert.equal(checkConditionalStep({ action: 'gather', target: 'hexie:100' }, player), true);
+  const { player, quest } = fixture();
+  player.npcRelations.li_xiangping = 80;
+  assert.equal(quest.stepDone({action:'relationship', target:'li_xiangping:80'}),true);
+  const step = { action:'gather', target:'hexie:100' };
+  player.addItem('hexie',99);
+  assert.equal(quest.stepDone(step,'gather','hexie:100'),false);
+  player.addItem('hexie',1);
+  assert.equal(quest.stepDone(step),true);
 });
 
 test('可接取过滤：前置任务/境界/已完成', () => {

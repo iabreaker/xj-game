@@ -369,19 +369,22 @@ export const useEventStore = defineStore('event', {
     // 年度世界事件（NPC自动修炼/突破/离世 + 主线事件 + 势力动态 + 大事件声明）
     triggerYearlyEvent() {
       const player = usePlayerStore();
-      // V3.1（需求4.4）：世界大事件声明（原著关键事件时间线，一次性）
-      const decl = getWorldEventDecl(player.year);
-      if (decl) {
-        this.fireWorldDecl(decl);
-      }
-      // 主线事件检查
-      if (MAIN_EVENTS[player.year]) {
-        this.fireEvent(MAIN_EVENTS[player.year]);
-      }
-      // V3.4（T-012）：中期剧情事件（胎息~练气阶段，打破拜师到筑基的单调循环）
-      const mid = MID_STORY_EVENTS[player.year];
-      if (mid && player.realm >= 1 && player.realm <= 8) {
-        this.fireEvent(mid);
+      // 与闭关排期保持一致，自由推演不触发固定年表。
+      if (!isTrackB()) {
+        // V3.1（需求4.4）：世界大事件声明（原著关键事件时间线，一次性）
+        const decl = getWorldEventDecl(player.year);
+        if (decl) {
+          this.fireWorldDecl(decl);
+        }
+        // 主线事件检查
+        if (MAIN_EVENTS[player.year]) {
+          this.fireEvent(MAIN_EVENTS[player.year]);
+        }
+        // V3.4（T-012）：中期剧情事件（胎息~练气阶段，打破拜师到筑基的单调循环）
+        const mid = MID_STORY_EVENTS[player.year];
+        if (mid && player.realm >= 1 && player.realm <= 8) {
+          this.fireEvent(mid);
+        }
       }
       // V3.23（阶段 B · 1.4）：世界动态改为**条件化规则池**——
       //   旧实现是「60% 概率 + 6 条里纯随机」，不判势力/道途/境界/年份，人人所见相同。

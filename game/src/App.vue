@@ -50,8 +50,7 @@ import BottomNav from './components/BottomNav.vue';
 import TitleScreen from './components/TitleScreen.vue';
 // V3.26（阶段 D / D1）：世界轨道（默认剧本）
 import { DEFAULT_TRACK, type Track } from './engine/track';
-// V3.27（D3）：出身模板灵根 → 初始天赋
-import { rollTalentOf } from './data/faction-config';
+import { startNewGame } from './engine/new_game';
 import DialogueModal from './components/DialogueModal.vue';
 import ToastBox from './components/ToastBox.vue';
 import GameModal from './components/GameModal.vue';
@@ -89,24 +88,22 @@ const DevPanel = defineAsyncComponent(() => import('./components/DevPanel.vue'))
 import { pushModal, popModal, closeAllModals, isTopModal, topModal } from './engine/modalStack';
 import { usePlayerStore } from './stores/player';
 import { useCombatStore } from './stores/combat';
-import { useWorldStore } from './stores/world';
 import { useTimeStore } from './stores/time';
 import { useEventStore, needsModalInterrupt } from './stores/event';
 import { useQuestStore } from './stores/quest';
-import { getFactionConfig, type FactionId } from './data/faction-config';
+import type { FactionId } from './data/faction-config';
 import { getDaoTong } from './data/daotong';
 import { continueFromSlot } from './engine/snapshot';
 // V3.23（阶段 B · 1.8）：页签解锁表——切页守门与"新开启"播报共用的唯一口径
 import { unlockedTabsAt, isTabUnlocked, lockedHintOf } from './data/ui_unlock';
 import { generateFirstMeeting, handleDialogueOption, type Dialogue } from './engine/dialogue';
-import { initNPCRuntime, batchYearlyAdvance, getNPCRuntimes, type NPCRuntime } from './engine/npc_ai';
+import { getNPCRuntimes, type NPCRuntime } from './engine/npc_ai';
 import { cultivate, moonBath } from './engine/cultivation';
 import { notifyQuest } from './engine/quest_hooks';
 import type { DialogueOption } from './stores/types';
 
 const player = usePlayerStore();
 const combat = useCombatStore();
-const world = useWorldStore();
 const time = useTimeStore();
 const event = useEventStore();
 const quest = useQuestStore();
@@ -161,7 +158,7 @@ function closeSaveSlots() {
 
 /**
  * V3.22（A0-2）：读档成功后的收尾（由 SaveSlotModal 经 `__APP__.onSaveLoaded` 回调）。
- * ⚠ 刻意**不复用 `startGame`**——后者会 `initPlayer` + `accept('q1_1')` + 弹「灵窍开启」，
+ * ⚠ 刻意**不复用 `startGame`**——后者会初始化角色、按出身接取主线并触发开窍，
  *   在已有存档上再跑一遍就是 V3.10 测评 BUG-02（主线并行 / 任务状态污染）的成因。
  */
 function onSaveLoaded(msg: string, info?: { legacy: boolean; npcFromArchive: boolean; deferredDropped: string[] }) {
@@ -185,8 +182,6 @@ async function continueGame(slotId: number) {
     showModal('读取失败', r.msg);
     return;
   }
-  // V3.26（D1）：旧档无 `track` 键 ⇒ 归一化为 'A'（旧档行为不得因新功能改变）
-  world.normalizeTrackField();
   onSaveLoaded(r.msg, { legacy: r.legacy, npcFromArchive: r.npcFromArchive, deferredDropped: r.deferredDropped });
 }
 
@@ -213,32 +208,15 @@ const currentView = computed(() => {
 });
 
 function startGame(name: string, faction: FactionId, track: Track = DEFAULT_TRACK) {
-  closeAllModals();                   // V3.4：开局清理遗留弹窗
-  // V3.26（阶段 D / D1）：**先定轨道再初始化世界**——轨道是世界口径，须在任何世界态读取前落定
-  world.setTrack(track);
-  // V3.27（D3）：初始天赋由**出身模板的灵根**决定（此前固定 2,2）——模板区间保证落在合法域 0..4
-  const cfg0 = getFactionConfig(faction);
-  const talent = cfg0 ? rollTalentOf(cfg0) : 2;
-  player.initPlayer(name, faction, talent, 2);
-  npcRuntimes.value = initNPCRuntime();
-  quest.init();                        // V2.6：注册任务进度事件处理器
-  quest.accept('q1_1');                // V2.6：开局自动接取新手主线「灵窍开启」
-  quest.autoAcceptMain();              // V3.4：主线自动接取（T-004）
+  closeAllModals();
+  const opening = startNewGame(name, faction, track);
+  if (!opening) {
+    showToast('当前出身与世界轨道不符，请重新选择。');
+    return;
+  }
+  npcRuntimes.value = opening.npcRuntimes;
   showTitle.value = false;
-  const cfg = getFactionConfig(faction);
-  // V3.3 bugfix：开局场景同步到所选势力地点（此前 world.currentScene 恒为望月湖，非李家势力开局仍在李家）
-  world.currentScene = cfg?.location || 'wangyue_home';
-  world.currentSubScene = null;
-  showToast(cfg?.intro[0] || '灵窍开启！');
-  // 触发开场主线事件
-  setTimeout(() => {
-    event.fireEvent({
-      id: 'm1', type: 'main', title: '灵窍开启',
-      desc: '灵窍开启，你踏上了修仙之路。玄鉴为镜，你为镜中人。',
-      severity: 'good', autoResolve: false,
-      options: [{ id: 'ok', text: '踏入仙途', consequence: '开始修炼之路' }],
-    });
-  }, 500);
+  showToast(opening.intro);
 }
 
 // V2.4 身陨处理（总纲§7.3：求金不成即死）

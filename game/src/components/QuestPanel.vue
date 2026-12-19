@@ -6,6 +6,10 @@
       <button class="action-btn" @click="emit('action', { type: 'goto_page', data: { page: 'scene' } })">← 返回场景</button>
     </div>
 
+    <div v-if="daoNotice" class="scene-card">
+      <div class="quest-desc">{{ daoNotice }}</div>
+      <button class="action-btn" @click="goCultivate">核对主修</button>
+    </div>
     <!-- V3.4（T-004）：当前主线目标 -->
     <div class="scene-card" v-if="quest.mainLine">
       <h3>当前主线</h3>
@@ -16,9 +20,9 @@
         </div>
         <div class="quest-desc">{{ quest.mainLine.quest.desc }}</div>
         <div class="quest-steps">
-          <div v-for="(s, i) in quest.mainLine.quest.steps" :key="s.id" class="quest-step" :class="{ done: i < quest.mainLine.stepIdx, current: i === quest.mainLine.stepIdx }">
-            <span class="step-mark">{{ i < quest.mainLine.stepIdx ? '✓' : (i === quest.mainLine.stepIdx ? '▶' : '·') }}</span>
-            <span>{{ s.desc }}</span>
+          <div v-for="(s, i) in quest.mainLine.quest.steps" :key="s.id" class="quest-step" :class="{ done: i < displayIndex, current: i === displayIndex }">
+            <span class="step-mark">{{ i < displayIndex ? '✓' : (i === displayIndex ? '▶' : '·') }}</span>
+            <span>{{ i === displayIndex ? quest.mainStepDesc : s.desc }}</span>
           </div>
         </div>
         <!-- V3.6：主线关键节点交互项（GDD-09 §5 玩家行动/分支） -->
@@ -31,14 +35,21 @@
             v-for="c in curChoices(quest.mainLine.quest, quest.mainLine.stepIdx)"
             :key="c.id"
             class="action-btn qc-btn"
+            :disabled="!!quest.choiceBlock(quest.mainLine.quest.id, c.id)"
             @click="pick(quest.mainLine.quest.id, c.id)"
           >
             <b>{{ c.text }}</b>
-            <span>{{ c.consequence }}</span>
+            <span>{{ quest.choiceBlock(quest.mainLine.quest.id, c.id) || c.consequence }}</span>
           </button>
         </div>
-        <div class="quest-rewards">奖励：{{ rewardText(quest.mainLine.quest) }}</div>
+        <button v-if="quest.mainLine.quest.id === 'q3_1'" class="action-btn" @click="goCultivate">去修炼页</button>
+        <div class="quest-rewards" v-if="rewardText(quest.mainLine.quest) !== '无'">奖励：{{ rewardText(quest.mainLine.quest) }}</div>
       </div>
+    </div>
+    <div class="scene-card" v-else-if="!quest.hasFamilyMain">
+      <h3>自由历练</h3>
+      <div class="quest-desc">可到当前场景探索、拜访当地修士，或从下方选取差事。</div>
+      <button class="action-btn" @click="goCultivate">去修炼页</button>
     </div>
     <div class="scene-card" v-else>
       <h3>当前主线</h3>
@@ -47,11 +58,11 @@
 
     <!-- 进行中 -->
     <div class="scene-card">
-      <h3>进行中（{{ quest.activeList.length }}）</h3>
-      <div v-if="!quest.activeList.length" style="color:var(--ink-dim);font-size:.85em;">
-        暂无进行中的任务。
+      <h3>其他进行中任务（{{ otherActive.length }}）</h3>
+      <div v-if="!otherActive.length" style="color:var(--ink-dim);font-size:.85em;">
+        暂无其他进行中的任务。
       </div>
-      <div v-for="a in quest.activeList" :key="a.quest.id" class="quest-card">
+      <div v-for="a in otherActive" :key="a.quest.id" class="quest-card">
         <div class="quest-head">
           <span class="quest-name">{{ a.quest.name }}</span>
           <span class="quest-type">{{ typeLabel(a.quest.type) }}</span>
@@ -107,6 +118,9 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
+import { usePlayerStore } from '../stores/player';
+import { getGongfa } from '../data/gongfa';
 import { useQuestStore } from '../stores/quest';
 import { getSpell } from '../data/spells';
 import { getItemName } from '../data/items';
@@ -114,6 +128,17 @@ import { realmName } from '../data/realms';
 import type { Quest } from '../data/quests';
 
 const quest = useQuestStore();
+const player = usePlayerStore();
+const otherActive = computed(() => quest.activeList.filter(a => a.quest.id !== quest.mainLine?.quest.id));
+const displayIndex = computed(() => quest.needsCaiqiRepair ? 1 : quest.mainLine?.stepIdx ?? 0);
+const daoNotice = computed(() => {
+  const flag = player.worldFlags;
+  const chosen = flag?.dao_yuzhen ? 'yuzhen' : flag?.dao_taiyin ? 'taiyin' : null;
+  if (!chosen || chosen === player.dao || !player.completedQuests.includes('q1_2')) return '';
+  const main = player.gongfa && getGongfa(player.gongfa);
+  return '当初请教的是' + (chosen === 'taiyin' ? '太阴' : '玉真') +
+    '，当前主修' + (main ? '《' + main.name + '》' : '尚未确定') + '。实际修行以主修功法为准。';
+});
 const emit = defineEmits<{ (e: 'action', action: any): void }>();
 
 function typeLabel(t: string): string {
@@ -148,13 +173,19 @@ function curChoices(q: Quest, idx: number) {
 function curPrompt(q: Quest, idx: number): string {
   return q.steps[idx]?.prompt || '';
 }
+function goCultivate() {
+  emit('action', { type: 'goto_page', data: { page: 'cultivation' } });
+}
+
 function pick(questId: string, choiceId: string) {
+  const reason = quest.choiceBlock(questId, choiceId);
   const ok = quest.resolveStepChoice(questId, choiceId);
+  if (ok && questId === 'q3_1' && (player.caiqiPlan || player.zhujiPlan)) return goCultivate();
   emit('action', {
     type: 'show_message',
     data: ok
-      ? { title: '抉择已定', message: '此择已记入《玄鉴纪事》，不可回头。' }
-      : { title: '提示', message: '该抉择当前不可行。' },
+      ? { title: '抉择已定', message: '此择已记入《玄鉴纪事》。' }
+      : { title: '提示', message: reason || '该抉择当前不可行。' },
   });
 }
 </script>
@@ -182,5 +213,6 @@ function pick(questId: string, choiceId: string) {
 .qc-btn { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 8px 12px; }
 .qc-btn b { font-size: .98em; color: var(--ink); }
 .qc-btn span { font-size: .84em; color: var(--ink-dim); }
-.qc-btn:hover { border-color: var(--red); background: rgba(141,52,48,.05); }
+.qc-btn:disabled { opacity: .68; cursor: not-allowed; }
+.qc-btn:not(:disabled):hover { border-color: var(--red); background: rgba(141,52,48,.05); }
 </style>
