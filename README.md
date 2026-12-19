@@ -1,14 +1,14 @@
 # 玄鉴仙族 · 问道（xj）
 
-**V0.4 望月初修 · Alpha 3**　[下载离线试玩包](https://github.com/iabreaker/xj-game/releases/tag/v0.4.0-alpha.3)　·　[开发交接](V0.4/00-开发交接.md)　·　[全部提交](https://github.com/iabreaker/xj-game/commits/main/)
+**V0.6 仙基初成 · Alpha 1**　[下载离线试玩包](https://github.com/iabreaker/xj-game/releases/tag/v0.6.0-alpha.1)　·　[最新开发交接](V0.6/README.md)　·　[全部提交](https://github.com/iabreaker/xj-game/commits/main/)
 
-你是望月李氏的一名旁支。十三岁那年，眉尺河畔的鱼篓里透出一线青光。经历拾镜、白事和送别后，在正院测窍领法，凝成玄景轮，去演武场试试金光术。
+你是望月李氏的一名旁支。十三岁那年，眉尺河畔的鱼篓里透出一线青光。入道后，在后山设伏、守山交果，选择要修的法门。你可以托人买气，也可以驾一叶小舟，守上五年，等江中清气凝成。
 
-**可玩终点**　直射木靶或附箭后，回正院见李秋阳。M07 只开放开场。后山伏击、跨季挂机和后半卷仍在计划中。
+**可玩终点**　练气九层圆满，领取筑基篇，铸成清元风或浩瀚海，回访山院。季度修炼会在家族大事前后停下，等你决定。关掉程序后不计现实时间。
 
 ## 试玩
 
-下载 Release 附件 `dist-offline-0.4.0-alpha.3.zip`，完整解压后打开其中的 `index.html`。请保留同目录九张 WebP 图片。GitHub 的 Source code 压缩包供开发者构建使用。
+下载 Release 附件 `dist-offline-0.6.0-alpha.1.zip`，完整解压后打开其中的 `index.html`。请保留同目录九张 WebP 图片。GitHub 的 Source code 压缩包供开发者构建使用。
 
 - 点「开始修仙」，填名字后进入。展开「更改」可选其他出身、旧版主线或推演。完成序章后可选快速回顾。
 - 「继续修仙」进入最近存档。「存档与恢复」可指定角色或导入 XJ1 存档码。
@@ -29,16 +29,21 @@ npm run dev
 
 | 目标 | 命令 |
 |---|---|
-| 新章回归 | `node --test tests/wangyue.test.mjs` |
+| 新章回归 | `node --test tests/wangyue.test.mjs tests/journey.test.mjs` |
 | 全部单测 | `npm test` |
 | 类型、构建、单测、业务检查和审计 | `npm run verify` |
 | 再加离线构建、浏览器与性能检查 | `npm run verify:full` |
+| 三路线离线通关，先构建离线包 | `node scripts/check-journey.mjs` |
 | 构建后打离线包 | `npm run pack:offline` |
 | 试算后续数值方案 | `node ../V0.4/check-paths.mjs` |
 
 ## 文档导航
 
-1. [当前状态、代码地图、存档与 A4 起点](V0.4/00-开发交接.md)
+[当前开发手册](V0.6/README.md) · [发行说明](V0.6/RELEASE.md) · [上一版试玩包](https://github.com/iabreaker/xj-game/releases/tag/v0.4.0-alpha.3)
+
+### V0.4 历史文档
+
+1. [Alpha 3 状态、代码地图与 A4 起点](V0.4/00-开发交接.md)
 2. [总案](V0.4%20望月初修·详细游戏策划案.md) · [逐场剧本](V0.4/01-第一卷逐场脚本.md) · [玩法数值](V0.4/02-玩法与数值.md) · [实施与验收 Q01～30](V0.4/03-实施与验收.md)
 3. [A1 修复](V0.4/04-A1执行记录.md) · [A2 序章](V0.4/05-A2执行记录.md) · [A3 入道](V0.4/06-A3执行记录.md)
 4. [Git 与发布操作](V0.4/07-版本管理与发布.md) · [历史提交索引](V0.4/历史提交.tsv) · [发行说明](V0.4/RELEASE-alpha.3.md)
