@@ -1,7 +1,7 @@
 <template>
   <main class="cover" :style="{ '--moon': moon }">
     <div class="book">
-      <div class="art" aria-hidden="true"><span>望月初修</span></div>
+      <div class="art" aria-hidden="true"><span>仙基初成</span></div>
       <section>
         <div class="eyebrow">问 道　·　家 族 修 仙</div>
         <h1>玄鉴仙族</h1>
@@ -56,7 +56,7 @@ import { chapterList, forgetChapter, hasReadPrologue } from '../engine/chapter_s
 import type { Opening } from '../engine/new_game';
 const mode = ref<Opening>('wangyue');
 const modes = [
-  { id: 'wangyue', label: '望月初修', desc: '扮演十三岁的旁支少年，亲历拾镜、白事与送别。再入静室凝轮，学习金光术。' },
+  { id: 'wangyue', label: '望月初修', desc: '扮演十三岁的旁支少年，亲历拾镜、白事与送别。凝轮伏蛇，择气练功，至筑基初成。' },
   { id: 'recap', label: '快速回顾', desc: '略去过场，三件家事仍由你定夺。' },
   { id: 'classic', label: '旧版 · 家族主线', desc: '从祠堂开窍开始，沿用旧修行路线。' },
 ].filter(opt => opt.id !== 'recap' || hasReadPrologue());

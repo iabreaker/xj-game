@@ -47,14 +47,14 @@
             </div>
             <div v-if="c.node!=='M07'" class="options">
               <template v-for="row in page.options" :key="row[0]">
-                <button v-if="row[0]!=='finish' || c.breath" @click="choose(row[0])">
+                <button :data-action="row[0]" v-if="row[0]!=='finish' || c.breath" @click="choose(row[0])">
                   <b>{{ row[0]==='breathe' && c.breath ? '自行再试' : row[1] }}</b>
                   <small>{{ row[0]==='finish' ? '行动力 −'+remaining : row[2] }}</small>
                 </button>
               </template>
             </div>
             <div v-else class="options">
-              <button @click="choose('fruit')">追问秋阳 · 上山后吃过什么？</button>
+              <button data-action="fruit" @click="choose('fruit')">追问秋阳 · 上山后吃过什么？</button>
               <button @click="choose('tree')">还记得是哪棵树吗？</button>
               <button @click="choose('tracks')">请项平问路，带队上山</button>
             </div>
