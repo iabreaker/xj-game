@@ -16,7 +16,7 @@ import { dirname, join } from 'node:path';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const SRC = join(__dirname, '..', 'src');
-const read = (p) => readFileSync(join(SRC, p), 'utf-8');
+const read = (p) => readFileSync(join(SRC, p), 'utf-8').replace(/\r\n/g, '\n');
 
 const templates = read('data/commissions.ts');
 const engine = read('engine/commission.ts');
