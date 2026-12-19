@@ -201,3 +201,26 @@ test('战斗回合和未完成的采气计划都受节点约束',()=>{
   const forged=save();forged.player.wangyue.journey.fight.slope=1;
   assert.equal(g.apply(forged).ok,false);
 });
+
+test('交果等待不误标为传法；行程和家书均可回看实际季数',()=>{
+  const p=start();
+  play('guard','trade','harvest');settle();play('keep','waitFruit');
+  settle();
+  const j=p.wangyue.journey;
+  assert.equal(j.turns-j.first,20);
+  assert.match(j.report,/果熟/);
+  assert.ok(j.history.some(line=>line.includes('果熟')&&line.includes('20 季')));
+});
+test('长虫战可复盘偏首与诱敌，读档后显示逐回合损益',()=>{
+  const p=start();
+  play('fight','flash','bait','bait','jaw','strike','jaw');
+  const log=p.wangyue.journey.rounds;
+  assert.equal(log.length,6);
+  assert.match(log[0],/金光偏首.*法力/);
+  assert.match(log[5],/胜/);
+});
+test('错过传法现场也能从山院查看抄本，只有灵初圆满可定气',()=>{
+  const p=home();play('waitRiver');settle();
+  assert.equal(p.wangyue.journey.riverBook,true);
+  assert.equal(g.act('bindRiver'),false);
+});

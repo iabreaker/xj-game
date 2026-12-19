@@ -9,7 +9,7 @@ export type Journey = SeasonState & TrialState & FoundationState & {
   turns:number; report:string; failures:number; fight?:Fight;
   fruit?:boolean; trail?:boolean; arrows?:boolean; stone?:boolean; armor?:boolean;
   outcome?:'protected'|'hurt'|'delegate'|'guard';
-  history:string[];
+  history:string[]; rounds?:string[];
 };
 export function beginJourney(): Journey {
   return {stage:'ask',turns:0,report:'',failures:0,history:[]};
@@ -19,6 +19,7 @@ export function validJourney(j:Journey,year:number) {
   return ['ask','hill','battle','reward','home','training','forge','end'].includes(j.stage)
     && Number.isSafeInteger(j.turns) && j.turns>=0 && year===8+Math.floor(j.turns/4)
     && Number.isSafeInteger(j.failures) && j.failures>=0
+    && (!j.rounds || (Array.isArray(j.rounds) && j.rounds.every(s=>typeof s==='string')))
     && typeof j.report==='string' && Array.isArray(j.history) && j.history.every(s=>typeof s==='string')
     && (j.stage==='battle' ? !!f && (f.turn>1||(!f.slope&&!f.bait&&!f.cd&&!f.hurt&&f.hp===80&&f.snake===60&&f.mana===50)) && f.hp>0 && f.hp<=80 && f.snake>0 && f.snake<=60
        && f.mana>=0 && f.mana<=50 && [0,1].includes(f.cd) && [0,1,2].includes(f.bait)
@@ -57,7 +58,7 @@ export function journeyView(p:Player, c:Prologue, j:Journey) {
       if(!j.trail && c.river!=='path') add('scout','察看坡壁','枯叶下似有空洞',()=>{j.trail=true;});
       else if(!j.stone) add('stone','挖坑松石',(c.river==='path'?'识得小径，免费 · ':'')+'坡下首回合可落石',()=>{j.stone=true;},c.river==='path'?0:1);
       if(!j.armor) add('armor','赊一套护具','抵消村丁受伤 · 交差扣 5，保底收入降至 25，可接补差',()=>{j.armor=true;});
-      add('fight','迎战长虫',j.stone?'引到坡下立即落石':'未备石 · 靠击破下颚取胜',()=>{j.stage='battle';j.fight=freshFight();j.report='';},1);
+      add('fight','迎战长虫',j.stone?'引到坡下立即落石':'未备石 · 靠击破下颚取胜',()=>{j.stage='battle';j.rounds=[];j.fight=freshFight();j.report='';},1);
       if(!p.ap) add('rest','休整一季','行动力 +4',()=>{nextSeason(p,j);});
       if(j.failures>=2) add('delegate','请通崖指挥','保全村丁，无个人战功',()=>finish('delegate','通崖命人松开绳索，青石封住蛇身。'));
       add('guard','留守山口','由族人迎敌，无个人战功',()=>finish('guard','你守住了山口，族人合力拿下长虫。'));
@@ -70,9 +71,11 @@ export function journeyView(p:Player, c:Prologue, j:Journey) {
       for(const [id,label,hint] of moves(f,!!j.arrows,!!j.stone)) add(id,label,hint,()=>{
         const n=resolve(f,id,!!j.armor);
         const report=f.turn+' 回合 · '+label+' · 生机 '+Math.max(0,n.hp)+' · 法力 '+n.mana;
+        const effect=' · 敌 −'+Math.min(f.snake,f.snake-n.snake)+' · 自身 −'+Math.min(f.hp,f.hp-n.hp);
+        (j.rounds??=[]).push(report+effect+(n.snake<=0?' · 胜':n.hp<=0?' · 败退':''));
         if(n.snake<=0) finish(n.hurt?'hurt':'protected',report+(n.hurt?' · 村丁受伤':' · 村丁无伤，通崖交情 +5'));
         else if(n.hp<=0) retreat(report+' · 败退，松石设伏或留法力打下颚。');
-        else { j.fight=n; j.report=report; }
+        else { j.fight=n; j.report=label+effect+(n.slope===1 && j.stone?' · 落石窗口仅此一次':''); }
       });
       function retreat(msg:string){j.stage='hill';delete j.fight;j.failures++;tell(msg);}
       add('retreat','撤回整备','保留准备，下次出战重新扣点',()=>retreat('退出坡地，队伍重新集结。'));
@@ -104,7 +107,7 @@ export function journeyView(p:Player, c:Prologue, j:Journey) {
   }else if(j.plan){
     const {job,left}=j.plan;
     const fee=job==='buySky'?30:job==='buyRiver'?50:0;
-    chapter(jobs[job],job==='gather'?'江岸 · 菖蒲湾':'静室 · 行程','剩余 '+left+' 季。'+(fee?'已预留 '+fee+' 灵石，交付时一次扣除。':'家事会暂停行程，已经走过的时间会保留。'));
+    chapter(jobs[job],job==='gather'?'江岸 · 菖蒲湾':'静室 · 行程',(j.plan.elapsed?'已走 '+j.plan.elapsed+' 季，':'')+'剩余 '+left+' 季。'+(fee?'已预留 '+fee+' 灵石，交付时一次扣除。':'家事会暂停行程，已经走过的时间会保留。'));
     add('resume','继续余下 '+left+' 季','遇到家事停下',()=>advance(p,j,left,tell));
     if(left>1)add('one','只走一季','保留余下行程',()=>advance(p,j,1,tell));
     if(job!=='close'&&job!=='forge') add('cancel','取消计划',fee?'解除预留':'已完成进度与花费保留',()=>{delete j.plan;j.report='已取消'+jobs[job]+'。';});
@@ -194,14 +197,14 @@ export function journeyView(p:Player, c:Prologue, j:Journey) {
       if(!full){
         const amount=Math.min(gate(p)-p.xw,Math.floor(gate(p)*.3));
         if(j.pill==='kept')add('pill','服蛇元丹','实际补 '+amount+' 修为',()=>{if(p.removeItem('sheyuan',1)){gain(p,amount);j.pill='used';}});
-        add('next','修至下一轮','每季最多 4 次 · 遇家事停下',()=>plan('train',180,p.minor+1));
-        if(p.minor>=1)add('full','修至六轮圆满','逐季修炼 · 每次 +'+speed(p),()=>plan('train',180,6));
+        add('next','修至下一轮',seasonsTo(p,p.minor+1)+' 季 · 遇家事停下',()=>plan('train',180,p.minor+1));
+        if(p.minor>=1)add('full','修至六轮圆满',seasonsTo(p,6)+' 季 · 每次 +'+speed(p),()=>plan('train',180,6));
         add('practice','自行吐纳','本次修为 +'+Math.min(speed(p),gate(p)-p.xw),()=>{meditate(p);j.report='吐纳一次，行动力 −1。';},0,!p.ap);
         add('season','修行一季','每季最多 4 次',()=>plan('train',1,6));
         add('year','修行一年','逐季结算，最多 4 季',()=>plan('train',4,6));
       }
       if(first&&!j.second){
-        if(ripe>0)add('waitFruit','等第二批果熟',ripe+' 季 · 收成只有一份',()=>plan('wait',ripe));
+        if(ripe>0)add('waitFruit','等第二批果熟',ripe+' 季 · 收成只有一份',()=>plan('ripen',ripe));
         else {
           const hand=(favor:boolean)=>{j.second=true;if(favor)j.favor='fruit';p.lingshi+=10;tell('第二批果已交，收入 10 灵石。');};
           add('second','亲自交果','收入 10 灵石',()=>hand(false),j.array?0:1);
@@ -223,7 +226,11 @@ export function actJourney(p:Player,c:Prologue,action:string){
   const j=c.journey??beginJourney();
   const choice=journeyView(p,c,j).actions.find(a=>a.id===action);
   if(!choice || choice.disabled) return false;
+  j.report='';
   choice.run();
+  if(!j.report && !j.fight && !j.duel && !j.plan && !j.event){
+    j.report=choice.label+' · 已完成';
+  }
   if(!c.journey) c.journey=j;
   return true;
 }

@@ -10,10 +10,10 @@ import type { Journey } from './journey';
 export type Player = ReturnType<typeof usePlayerStore>;
 export const books={sky:getGongfa('gfa_xt_g84')!,river:getGongfa('gfa_kanshui_z1')!};
 export const jobs={
-  forge:'筑基闭关',steady:'温养',rest:'休整',train:'修炼',harvest:'等果熟',wait:'等候传法',escort:'古道护送',work:'补差',
+  forge:'筑基闭关',steady:'温养',rest:'休整',train:'修炼',harvest:'等果熟',ripen:'等候第二批果熟',wait:'等候传法',escort:'古道护送',work:'补差',
   buySky:'托购小清灵气',buyRiver:'托购江中清气',boat:'备舟',gather:'候气',close:'闭关',
 };
-export type Plan={job:keyof typeof jobs; left:number; target?:number};
+export type Plan={job:keyof typeof jobs; left:number; target?:number; elapsed?:number};
 export interface SeasonState {
   event?:10|18|20|25; plan?:Plan; attendance?:string; riverBook?:boolean;
   task?:'trade'|'watch'; visited?:boolean; first?:number; second?:boolean;
@@ -87,20 +87,23 @@ export function advance(p:Player,j:Journey,limit:number,tell:(s:string)=>void){
   const plan=j.plan;
   if(!plan||j.event)return;
   const {job,target}=plan;
-  let used=0,cost=0;
+  let used=0,cost=0,xw=0;
   while(plan.left>0 && used<limit && !j.event){
     nextSeason(p,j);
     used++;plan.left--;
     if(job==='train'){
       for(let i=0;i<p.maxAp/2 && !done(p) && p.minor<(target??99);i++){
+        xw+=Math.min(gate(p)-p.xw,speed(p));
         meditate(p);cost++;
       }
       if(done(p)||p.minor>=(target??99)) plan.left=0;
     }
     if(job==='gather') j.collected=(j.collected??0)+1;
   }
-  const log=jobs[job]+'经过 '+used+' 季'+(cost?' · 用去 '+cost+' 行动力':'');
-  if(plan.left){j.report=log+'，剩余 '+plan.left+' 季。';return;}
+  plan.elapsed=(plan.elapsed??0)+used;
+  const log=jobs[job]+' · 本次 '+used+' 季'+(plan.elapsed>used?' · 累计 '+plan.elapsed+' 季':'')
+    +(cost?' · 修为 +'+xw+' · 行动力 −'+cost:'');
+  if(plan.left){tell(log+'，剩余 '+plan.left+' 季。');return;}
   delete j.plan;
   let result='';
   switch(job){
@@ -136,6 +139,7 @@ export function seasonsTo(p:Player,target:number){
 
 function validPlan(p:PlayerState,j:Journey,plan:Plan){
   const {job,left,target}=plan;
+  if(plan.elapsed!==undefined&&(!Number.isSafeInteger(plan.elapsed)||plan.elapsed<0))return false;
   if(typeof job!=='string'||!Number.isInteger(left)||left<1||left>180||j.duel)return false;
   const first=j.stage==='home' && p.realm===1;
   if(job==='train'){
@@ -149,6 +153,7 @@ function validPlan(p:PlayerState,j:Journey,plan:Plan){
   if(j.path)return false;
   switch(job){
     case 'harvest': return j.first===undefined&&left+j.turns<=8;
+    case 'ripen': return j.first!==undefined&&left+j.turns===j.first+20&&!j.second;
     case 'wait': return left+j.turns<=48 || j.first!==undefined&&left+j.turns<=j.first+20&&!j.second;
     case 'escort': return left<=2&&!j.escorted&&!!j.account;
     case 'work': return left<=4&&p.lingshi<30&&!!j.account;

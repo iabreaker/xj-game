@@ -1,5 +1,5 @@
 import { getKeChi } from '../data/daotong';
-import { books, done, gate, meditate, speed, type Player, type Plan } from './seasons';
+import { books, done, gate, meditate, speed, seasonsTo, type Player, type Plan } from './seasons';
 import type { Journey } from './journey';
 
 export type TrialState = {
@@ -61,7 +61,7 @@ export function training(p:Player,j:Journey,{add,chapter,tell,plan}:Controls){
   const target=!j.chart?2:!j.cleared?5:9;
   const hint=target===2?'三层 · 夜渡辨潮':target===5?'六层 · 火覆江心':'九层圆满 · 回族库';
   chapter('练气行舟','山院 · 静室','《'+book.name+'》练气篇。下个约定在'+hint+'。每季恢复 8 行动力，修行至约定时自动停下。');
-  add('trainGate','修到下个约定',hint+' · 每次 +'+speed(p),()=>plan('train',60,target));
+  add('trainGate','修到下个约定',hint+' · '+seasonsTo(p,target)+' 季 · 每次 +'+speed(p),()=>plan('train',60,target));
   add('next','只修一层','小境界提升后停下',()=>plan('train',60,p.minor+1));
   add('practice','自行行气','修为 +'+Math.min(speed(p),gate(p)-p.xw),()=>{meditate(p);j.report='周天运转一次。';},0,!p.ap);
   add('season','修炼一季','最多行气 8 次',()=>plan('train',1,target));

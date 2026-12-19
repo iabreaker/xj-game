@@ -15,6 +15,8 @@ async function play(route){
   let last='',count=0;
   async function click(id){
     last=id;
+    const area=document.querySelector('[data-offers~="'+id+'"]');
+    if(!byId(id)&&area){area.click();await pause();}
     const b=byId(id)??byText(id);
     if(!b||b.disabled)throw Error('缺按钮 '+id);
     b.scrollIntoView({block:'center'});
@@ -23,6 +25,17 @@ async function play(route){
       throw Error('按钮越界 '+JSON.stringify(r.toJSON()));
     if(!b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))throw Error('按钮遮挡 '+id);
     b.click();count++;await pause();
+    if(document.querySelector('dialog[open]')){
+      if(id==='gift'||id==='forge'){
+        document.querySelector('[data-back]').click();await pause();
+        if(!byId(id)||document.querySelector('dialog[open]'))throw Error('取消未生效 '+id);
+        byId(id).click();await pause();
+      }
+      const ok=document.querySelector('dialog[open] [data-confirm]');
+      const box=ok.getBoundingClientRect();
+      if(!ok.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)))throw Error('确认窗口遮挡');
+      ok.click();count++;await pause();
+    }
   }
   const sequence=async s=>{for(const id of s.split(' '))await click(id);};
   const settle=async()=>{
@@ -45,6 +58,7 @@ async function play(route){
     await sequence('标题 继续修仙 drop trade harvest');await settle();
     await sequence('gift next');await settle();await click('full');await settle();
     await sequence('open account');
+    if(document.querySelectorAll('.choices > button').length>7)throw Error('分区行动过多');
     if(route==='sky')await sequence('buySky resume');
     else {
       await click('waitRiver');await settle();
