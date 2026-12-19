@@ -15,7 +15,7 @@
  *   - 仙基一旦铸成，道统锁定不可改
  */
 
-export type GongfaPart = '胎息篇' | '筑基篇' | '紫府篇';
+export type GongfaPart = '胎息篇' | '练气篇' | '筑基篇' | '紫府篇';
 
 export interface Gongfa {
   id: string;            // gfa_<dao>_<n>
@@ -268,6 +268,12 @@ export const GONGFA: Gongfa[] = [
 
 // ===== 查询 =====
 export function getGongfa(id: string): Gongfa | undefined {
+  // 章节抄本只供主修查询，不进入商店、随机掉落或筑基候选表。
+  if (id === 'wy_sky' || id === 'wy_river') {
+    const source = GONGFA.find(g => g.id === (id === 'wy_sky' ? 'gfa_xt_g84' : 'gfa_kanshui_z1'));
+    if (source) return { ...source, id, part: '练气篇', target: undefined, targetSt: undefined,
+      desc: source.name + ' · 练气抄本，尚缺筑基篇。' };
+  }
   return GONGFA.find(g => g.id === id);
 }
 

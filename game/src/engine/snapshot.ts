@@ -23,6 +23,7 @@ import { useTimeStore } from '@/stores/time';
 import { useEventStore, findEventById, type GameEvent } from '@/stores/event';
 import { useWorldStore } from '@/stores/world';
 import { serializeRuntimes, getDynamicNPCs, restoreNPCRuntime } from '@/engine/npc_ai';
+import { validProgress } from './seasons';
 import { validPrologue } from './wangyue';
 import { useCombatStore } from '../stores/combat';
 import { GAME_VERSION } from '@/version';
@@ -145,9 +146,9 @@ export function applySnapshot(rawIn: unknown): ApplyResult {
   if (c != null && (!validPrologue(c, snap.player.year) || snap.world?.track !== 'A'
     || snap.player.faction !== 'lijia' || snap.time?.year !== snap.player.year
     || snap.time.season !== (c.journey ? c.journey.turns%4 : 0) || snap.time.month !== 1 || snap.time.day !== 1
-    || (c.breath !== undefined && (snap.player.gongfa !== 'gfa_taiyin_y1'
+    || (c.breath !== undefined && ((!c.journey && snap.player.gongfa !== 'gfa_taiyin_y1')
       || !snap.player.gongfaLearned?.includes('gfa_taiyin_y1') || snap.player.zhong))
-    || snap.player.realm !== (c.breath === 81 ? 1 : 0)
+    || (c.journey ? !validProgress(snap.player,c.journey) : snap.player.realm !== (c.breath === 81 ? 1 : 0))
     || !!snap.player.spells?.includes('jinguang') !== (c.node === 'practice' || c.node === 'M07')
     || snap.player.age !== snap.player.year + 12 || !snap.npcRuntimes?.li_changhu
     || !snap.npcRuntimes.li_chijing || !snap.npcRuntimes.si_yuanbai

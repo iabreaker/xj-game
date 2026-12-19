@@ -512,7 +512,7 @@ export const usePlayerStore = defineStore('player', {
         return false;
       }
       const g = this.gongfa ? getGongfa(this.gongfa) : undefined;
-      if (!g || (!g.targetSt && g.taixiOnly) || g.part === '胎息篇') {
+      if (!g || (!g.targetSt && g.taixiOnly) || g.part === '胎息篇' || g.part === '练气篇') {
         this.addLog('铸基须以筑基篇功法为主修（如《江河一气诀》《垣下结璾道经》）——先改修筑基篇功法。', 'system');
         return false;
       }

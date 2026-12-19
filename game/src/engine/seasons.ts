@@ -1,0 +1,137 @@
+import type { PlayerState } from '../stores/types';
+import type { usePlayerStore } from '../stores/player';
+import { useTimeStore } from '../stores/time';
+import { getNPCRuntimes } from './npc_ai';
+import { cardMetaOf } from '../data/npc_cards';
+import { CULT_GATES } from '../data/realms';
+import { getGongfa } from '../data/gongfa';
+import type { Journey } from './journey';
+
+export type Player = ReturnType<typeof usePlayerStore>;
+export const books={sky:getGongfa('gfa_xt_g84')!,river:getGongfa('gfa_kanshui_z1')!};
+export const jobs={
+  rest:'休整',train:'修炼',harvest:'等果熟',wait:'等候传法',escort:'古道护送',work:'补差',
+  buySky:'托购小清灵气',buyRiver:'托购江中清气',boat:'备舟',gather:'候气',close:'闭关',
+};
+export type Plan={job:keyof typeof jobs; left:number; target?:number};
+export interface SeasonState {
+  event?:10|18|20|25; plan?:Plan; attendance?:string; riverBook?:boolean;
+  task?:'trade'|'watch'; visited?:boolean; first?:number; second?:boolean;
+  pill?:'kept'|'used'|'gift'; favor?:'boat'|'fruit'; opened?:boolean; account?:boolean;
+  escorted?:boolean; worked?:boolean; boat?:boolean; bay?:boolean; dawn?:boolean;
+  collected?:number; sky?:boolean; river?:boolean; path?:keyof typeof books;
+  failed?:boolean; memory?:boolean; watch?:boolean; survey?:boolean; array?:boolean;
+}
+
+export function gate(p:PlayerState){ return CULT_GATES[p.realm]?.[p.minor]??0; }
+export function done(p:PlayerState){
+  return p.minor===CULT_GATES[p.realm]?.length-1 && p.xw===gate(p);
+}
+export const speed=(p:Player)=>Math.max(1,Math.floor(((p.realm===7?12:6)+Math.min(2,Math.max(0,p.talent-2)))*p.injuryCultFactor()));
+export function gain(p:Player,n:number) {
+  if(done(p)) return;
+  p.xw=Math.min(gate(p),p.xw+n);
+  if(p.xw===gate(p) && !done(p)){p.minor++;p.xw=0;}
+}
+export function meditate(p:Player){
+  if(!p.ap || done(p)) return;
+  p.ap--;p.daoxing++;gain(p,speed(p));
+}
+export function chance(p:Player,j:Journey) {
+  return j.failed?100:Math.min(95,50+5*books[j.path!].tier+5*p.talent);
+}
+export function bind(p:Player,j:Journey,path:'sky'|'river'){
+  if(j.path || !done(p) || !j[path] || (path==='river'&&!j.riverBook))return;
+  const book=books[path];
+  j.path=path;j[path]=false;p.dao=book.dao;p.caiqi=true;
+  // 只登记练气卷，取得筑基篇后才切换至完整功法。
+  p.gongfa='wy_'+path;
+  (p.gongfaLearned??=[]).push(p.gongfa);
+  const r=Math.random();
+  const fate=r<.001?'guo':r<.011?'man':r<.111?'po':r<.611?'lue':undefined;
+  if(fate){p.mingshu=fate;p.mingshuDao=p.dao;}
+}
+export function nextSeason(p:Player,j:Journey) {
+  const t=useTimeStore();
+  j.turns++;
+  t.season=j.turns%4;
+  p.ap=Math.min(p.maxAp,p.ap+p.maxAp/2);
+  if(t.season!==0)return;
+  t.year=++p.year;p.age++;
+  for(const rt of Object.values(getNPCRuntimes()!)){
+    if(!rt.alive) continue;
+    const meta=cardMetaOf(rt.id);
+    rt.age=meta.birthYear===undefined?rt.age+1:Math.max(0,p.year-meta.birthYear);
+    if(meta.deathYear===p.year) rt.alive=false;
+  }
+  const news:Record<number,[string,string]>={
+    12:['we_3','远闻 · 族中已备礼，不另出钱。'],
+    18:['we_18','黎泾山告急，族中传讯。'],
+    19:['we_18b','战后清点舟车，山中急信渐少。'],
+    20:['we_20','李木田故去。萧元思携江河一气诀与采气法来，抄本归入族库。'],
+    25:['we_25','远闻 · 镜面自成一界。'],
+  };
+  const item=news[p.year];
+  if(item && !(p.worldDeclsFired??=[]).includes(item[0])){
+    p.worldDeclsFired.push(item[0]);j.history.push('第'+p.year+'年 · '+item[1]);
+  }
+  switch(p.year){
+    case 10: if(j.first===undefined) j.event=10;break;
+    case 18: j.event=18;break;
+    case 20: j.riverBook=true;j.event=20;break;
+    case 25: j.event=25;break;
+  }
+}
+
+export function advance(p:Player,j:Journey,limit:number,tell:(s:string)=>void){
+  const plan=j.plan;
+  if(!plan||j.event)return;
+  const {job,target}=plan;
+  let used=0,cost=0;
+  while(plan.left>0 && used<limit && !j.event){
+    nextSeason(p,j);
+    used++;plan.left--;
+    if(job==='train'){
+      for(let i=0;i<p.maxAp/2 && !done(p) && p.minor<(target??99);i++){
+        meditate(p);cost++;
+      }
+      if(done(p)||p.minor>=(target??99)) plan.left=0;
+    }
+    if(job==='gather') j.collected=(j.collected??0)+1;
+  }
+  const log=jobs[job]+'经过 '+used+' 季'+(cost?' · 用去 '+cost+' 行动力':'');
+  if(plan.left){j.report=log+'，剩余 '+plan.left+' 季。';return;}
+  delete j.plan;
+  let result='';
+  switch(job){
+    case 'escort':p.lingshi+=10;j.escorted=true;result='护送完毕，收入 10 灵石。';break;
+    case 'work':p.lingshi+=5;j.worked=true;result='补差入账 5 灵石。';break;
+    case 'boat':j.boat=true;result='小舟已经系在渡口。';break;
+    case 'buySky': case 'buyRiver':{
+      const sky=job==='buySky';
+      p.lingshi-=sky?30:50;j[sky?'sky':'river']=true;result='银货两讫，气已入袋。';break;
+    }
+    case 'gather':if(j.collected===20){j.river=true;result='十缕汇成一份江中清气。';}break;
+    case 'close':
+      if(!j.failed && Math.random()*100>=chance(p,j)){
+        j.failed=true;result='行气岔开。已保留定气，下次闭关必成。';
+      } else {
+        p.realm=7;p.minor=p.xw=0;p.caiqi=false;p.updateMaxAp();
+        result='气行周天，已入练气一层。';
+      }
+      break;
+  }
+  tell(log+'。'+result);
+}
+
+export function validProgress(p:PlayerState,j:Journey){
+  if(![1,7,8].includes(p.realm)||!Number.isInteger(p.minor)||!gate(p)||!Number.isInteger(p.xw)||p.xw<0||p.xw>gate(p))return false;
+  if(j.event!==undefined && (![10,18,20,25].includes(j.event)||j.event!==p.year))return false;
+  if(j.plan && (!Object.prototype.hasOwnProperty.call(jobs,j.plan.job)||!Number.isInteger(j.plan.left)||j.plan.left<1||j.plan.left>180))return false;
+  if(j.plan?.job==='close' && (!j.path||p.realm!==1||!done(p)))return false;
+  if(j.path && j.path!=='sky' && j.path!=='river')return false;
+  if(j.path && (p.dao!==books[j.path].dao || !p.gongfaLearned?.includes('wy_'+j.path)))return false;
+  if(p.gongfa!==(j.path?'wy_'+j.path:'gfa_taiyin_y1'))return false;
+  if(p.realm===1)return !['training','forge','end'].includes(j.stage) && !!j.path===!!p.caiqi;
+  return p.realm===7 && !!j.path && !p.caiqi && ['home','training'].includes(j.stage);
+}

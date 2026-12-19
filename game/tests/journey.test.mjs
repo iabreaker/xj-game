@@ -44,3 +44,53 @@ test('空手胜利与败退求援',()=>{
   play('delegate');
   assert.equal(b.wangyue.journey.outcome,'delegate');
 });
+
+function settle(){
+  for(let i=0;i<20;i++){
+    const j=g.player().wangyue.journey;
+    if(j.event) play('attend');
+    else if(j.plan) play('resume');
+    else return;
+  }
+  assert.fail('计划未能结清');
+}
+function home(){
+  const p=start();
+  play('guard','trade','harvest');
+  settle();
+  play('gift','next');
+  settle();
+  play('full');
+  settle();
+  play('open','account');
+  assert.deepEqual([p.minor,p.xw,p.lingshi],[5,180,40]);
+  return p;
+}
+function practice(route){
+  const p=home();
+  if(route!=='sky'){
+    play('waitRiver'); settle();
+    if(route==='buy'){play('escort');settle();}
+    if(route==='gather'){
+      play('favorBoat','bay','dawn','gather19');settle();
+      assert.equal(p.wangyue.journey.collected,19);
+      assert.equal(g.act('bindRiver'),false);
+      play('gather');settle();
+    } else {play('buyRiver','resume');settle();}
+    play('bindRiver');
+  } else {
+    play('buySky','cancel','buySky','resume');settle();
+    play('bindSky');
+  }
+  for(let i=0;i<2 && p.realm===1;i++){play('close');settle();}
+  assert.deepEqual([p.realm,p.minor,p.maxAp],[7,0,16]);
+  assert.equal(g.act('close'),false);
+  play('epilogue');
+  return p;
+}
+for(const route of ['sky','buy','gather']) test(route+' 路线从新局到练气，每步恢复',()=>{
+  const p=practice(route);
+  assert.equal(p.lingshi,route==='sky'?10:route==='buy'?0:40);
+  assert.equal(p.dao,route==='sky'?'qingqi':'kanshui');
+  assert.ok(!p.xianji);
+});

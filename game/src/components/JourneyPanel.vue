@@ -12,6 +12,20 @@
       <span>{{ realm }}　·　行动力 {{ p.ap }}/{{ p.maxAp }}　·　{{ p.lingshi }} 灵石</span>
     </div>
     <section aria-live="polite">
+      <div v-if="j.task" class="ledger">
+        <template v-if="p.realm!==8">
+          修为 {{ p.xw }}/{{ gate(p) }}　·　{{ j.path ? books[j.path].name : '青元养轮法' }}
+          <progress :max="gate(p)" :value="p.xw" />
+        </template>
+        <small v-if="j.dawn && !j.path">江中清气　{{ Math.floor((j.collected||0)/2) }}/10 缕 · 已采 {{ j.collected||0 }}/20 季</small>
+        <small v-if="p.year===17 && j.turns%4===3">下季黎泾山有事，行程将暂停。</small>
+        <details><summary>包裹与山院</summary>
+          <p>储物袋 · {{ j.opened?'已开':p.minor>=4?'可开':'玉京后可开' }}　账签 · {{ j.account?'已销':'未交' }}</p>
+          <p>蛇元丹 · {{ j.pill==='gift'?(j.favor?'人情已还':'已让丹，尚有人情'):j.pill==='used'?'已服':j.pill==='kept'?'一枚':'未分' }}</p>
+          <p>小清灵气 {{ j.sky?1:0 }}　江中清气 {{ j.river?1:0 }}　{{ j.array?'阵旗已立':'' }}</p>
+          <p>{{ j.second?'第二批果已交':j.first===undefined?'尚未首摘':'距成熟 '+Math.max(0,j.first+20-j.turns)+' 季' }}</p>
+        </details>
+      </div>
       <div v-if="j.fight" class="ledger">
         <b>长虫 {{ j.fight.snake }}/60</b>
         <progress :value="j.fight.snake" max="60" class="enemy"/>
@@ -40,6 +54,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { usePlayerStore } from '../stores/player';
+import { gate, books } from '../engine/seasons';
 import { journeyView } from '../engine/journey';
 defineProps<{saved:boolean}>();
 const emit=defineEmits(['slots','title','choose']);
