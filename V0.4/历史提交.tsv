@@ -1,0 +1,49 @@
+commit	date	subject
+1a53131e1d45eb5085379c2dcc7266d61a5431b5	2026-09-23	chore: 初始化版本控制（此前无任何 VCS）
+9ec972a6cb449e278363d4fea179f0b4368dc193	2026-09-23	chore: 移除启动脚本 start.bat / start.sh
+7cbe9e456aa4455fd681019c86f187282ed81dc5	2026-09-23	docs: 记录 2026-09-23 工作日志
+552b698db4e67eede5622580fba239eaa937a263	2026-09-23	docs(TASK-10): 境界晋升体系分析/详细设计/影响面三份文档 + 任务登记
+526ec7f240cfcef0373591b6fd57197f7444e9bf	2026-09-23	feat(TASK-10/V3.17): 参紫有道 — 神通上下位 + 余位求金 + 参紫仙槛
+e52a28b26f3dceb0d54ce80ace4b3e166739332d	2026-09-23	docs(memory): V3.17 落地记录 + 迭代 SOP 技能补充两条可迁移红线
+7ac56809252e11ee7bd30da340a1c79eead973da	2026-09-23	feat(TASK-10/V3.18): 席位有名 — 果位席位注册表 + 求金法系统
+db61787bd1c6e4b3469eeb1450f7a861caf4561c	2026-09-23	docs(memory): V3.18 落地记录（席位红线 / 判定次序 / 持果兼余实证）
+7b23e5c2c14232d21ad44d1537144ac69a168dc2	2026-09-23	fix(TASK-10/V3.18): 席位占位者实体接线（M2）+ 张元禹道统纠偏
+1756a5491d27699af2619c77999c34f42ab9dd6b	2026-09-23	docs(memory): 席位占位者实体覆盖度实测 + M2 接线不变量
+ae7448c11cfb3dab86808fd8be323d6ec7a91068	2026-09-23	docs(TASK-10): 果位占位者实体覆盖核查与补全清单 V1
+0256dda87035921b497d622eb1a6e295df60d563	2026-09-23	feat(TASK-10/V3.18): 越国本地果位占位者补全（太祝真君）+ 紫炁正位纠正为空悬
+a86feaf45e22227009cae7651e51e630d8becf2f	2026-09-23	docs(memory): 席位占位者实体接线与本地补全记录 + V3.19 待办
+cce7e2db93ece87088a836438f024757bddae1ca	2026-09-23	feat(TASK-10/V3.19): 图谱渐明 — 闰位知识迷雾 + 果位政治 + 仙功经济
+ce2ca120e6bc46d61630d4efa3b67b0649713baa	2026-09-23	docs(memory): V3.19 落地记录（旗标三处审计 / 反例样本动态挑 / 仙功司纪律）
+1959ca8602ad6188741c7c6276d89abb634a3317	2026-09-23	feat(TASK-10/V3.20): 权柄流转 — 果位衍生的位格（T8）
+7b853e1dc5960603d5d7d95f35398a5742ce6534	2026-09-23	docs(memory): V3.20 落地记录（权柄缺口纪律 / state 闭包陷阱 / 生成器反引号坑）
+2b053a2e8f58dcf9b5dec5873d9bf004ab2509e6	2026-09-23	review(V3.17-V3.19): 露出与接线复查 —— 修 3 处不可达 + 11 个死按钮，并建立可见性闸门
+936a53dd72c87561208ab44ebad92c0c9624db21	2026-09-23	docs(memory): 复查结论与可见性闸门记录
+983753754adb5bc4d910f4b3deeeaa46dda39a36	2026-09-24	fix(build:offline): 产物文件名改为从 index.html 引用反查（防止内联到上一版旧包）
+c5e20d855f4b29ea258232ac74d9a21810f766ff	2026-09-24	feat(TASK-10/V3.20): T9 意象系统 — 选址看意象（地利/灵氛转象/斗法先手/道法意象称号）
+966037c658895d5b540404a7f9d967afc3f7baaa	2026-09-24	docs(memory): 2026-09-24 T9 意象系统落地与三条断言坑
+7d1fe5765879bd17305817f8336066c099f9643a	2026-09-24	feat(TASK-10/V3.21): 道胎终局 — 此生一次的门（T11）+ q6_1 断链复核修复
+0d99472274a56ea43790c2fe985e09ddc878c530	2026-09-24	docs(memory): V3.21 道胎终局落地（档位顺序即语义 / q6_1 复核两处误记 / 主线接取须用 mainLine）
+78a5553f3f7f40cb312722fd3829eca82f75f4b2	2026-09-25	feat(V3.24): 归并交付 — TASK-11 阶段 A·B + P0 缺口清账（0.3.24）
+b2298fdb5e77ff4a228d2d1fee6875195e51e9a4	2026-09-25	feat(V3.25): 身有余数 — TASK-11 阶段 C（用户意见 1.5 / C1~C3）
+0431c779cb49c49b947864020410c42f5e11d119	2026-09-25	docs(memory): V3.24 归并交付 + V3.25 阶段 C 落地（含 isSpar 函数陷阱 / 状态惩罚致门禁误报 / CRLF 工具教训）
+29fc70ef9503ea718a19e6965bba083e4acfef5f	2026-09-25	docs(stage-D): 阶段 D 设计文档 V1（双轨架空 + NPC 信息分级）—— D0 交付，待审阅
+87bb92a095917b193da5cb828863e60e5f78b5af	2026-09-25	feat(V3.26): 双轨并行 — TASK-11 阶段 D（用户意见 1.9 + 1.10 · D1/D2/D6）
+e98e5ea9cc90917fe7c7f16cc5ff5093fda309b2	2026-09-25	feat(V3.27): 出身自成 — TASK-11 阶段 D / D3（出身模板池）
+34ca188f6839cf496998f05ecfe6cded2401e428	2026-09-25	feat(V3.28): 来路各异 — TASK-11 阶段 D / D4（程序生成人物扩充）
+734dfd54f1732621225f79117559d262b8243c0f	2026-09-25	feat(V3.29): 旧闻与江湖 — TASK-11 阶段 D / D5（事件降级与分池扩容 · 阶段 D 收官）
+6aee4ba23cf6d004a64cc430c5658309b88ab687	2026-09-25	docs(memory): 离线包按固定链路重建（0.3.29 · index.html + 5 场景图 · check:offline 19/19）
+afa65151b1a1b840168c9adadd7df3ac54529be4	2026-09-25	feat(V3.30): 轻装可至 — 优化专项批次 1+2（体积・首屏・场景可达性）
+6dfe04bfc5b2188f458e33acb88192ea863ec7ae	2026-09-25	docs(memory): V3.30 执行相落地记录（双构建目标 / Rollup kB 口径 / 沙箱批量删除 / 行尾自检法）
+554989f4105256f76c75c13f7f44343f7b0d9527	2026-09-25	chore(V3.30): clean-dist 支持 --dir（发布目录同样会累积旧哈希）
+a96b6f88acde415ce8cecee117f68334747a93da	2026-09-26	feat(offline): 新增 npm run pack:offline — 离线分发包一条命令产出
+3c61abfa811d39d7b0395058b0020c51512881a2	2026-09-26	docs(memory): 2026-09-26 离线包交付链固化（pack:offline）+ 两条写入陷阱
+d51de006e78ececd138809ac9d6dbdba080d1bf6	2026-09-26	fix(clean-dist): 输出用实际目录名（--dir 时不再误报为 dist/assets）
+3b643f5ae023b7358741c8137227f3abc9b9d029	2026-09-26	docs(memory): 2026-09-26 线上发布全流程与验证口径（含线上不做删除同步的已知现象）
+417296119ad7ad8cbd8b9d3f9e1b9b1b21dc9d0e	2026-09-26	chore(V3.30): 移除彩蛋「熬夜猝死」（e_huoxie）
+a363d4e5d4e71d89f93e3d247cc8fae5ab5eb612	2026-09-27	feat(V3.31): 修改器跟进 — 开发者工具对齐 V3.25~V3.29 新系统 + 修两处假绿冒烟断言
+0af35baeaa901e0febbf321e7c9f720d5dcfec58	2026-11-26	docs(批次0): 文档对账 — 版本头/门禁数字/重复段/状态回填 + audit:wiring 去留裁定
+a01f97d87649568b453115ee03a5a444ae4a0acd	2026-11-26	chore(批次0): 仓库卫生 — 删除 _fix*.py 临时修复脚本（.e2e 残渣与 vite timestamp 属 ignored 未入库）
+c1b9841426ca345c607eaeaad5e305ce5c9965e6	2026-11-26	docs(批次0): 记录 verify:full 验收结果（EXIT=0，各门禁计数）
+3fb8b52db0126e5ed1aec982d0e5be32e16913ea	2026-11-26	feat(V3.32): 接线复绿 — audit:wiring NEW 40 清零（接10/删7/吸收23）+ 年度身体账真接线 + 事件分池数据驱动
+d7219e1bae40e533e4f8f679d3c70fd65bc95966	2026-11-26	chore(V3.32): 刷新接线审计基线 201→213（NEW 40 处置完成，NEW 0 / FIXED 0）
+a0522316cfd41c1e47c286b4d86fa471db89b15b	2026-11-26	docs(V3.32): CHANGELOG/agent-tasks/GUIDE/MEMORY/OPT清单同步 + NEW40 处置记录

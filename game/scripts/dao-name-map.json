@@ -1,0 +1,22 @@
+{
+  "_comment": "模拟器 PATHS 的道统名 → game daotong.ts id 对照（B 级【推】口径）。生成器 gen-shentong.mjs / gen-authorities.mjs 共用此表，避免两份口径漂移。改此文件后须重跑两个生成器并核对产物 diff。",
+  "太阴": "taiyin", "少阴": "shaoyin", "厥阴": "jueyin", "太阳": "taiyang", "少阳": "shaoyang",
+  "阳明": "mingyang",
+  "明阳": "mingyang",
+  "兑金": "duijin", "库金": "kujin", "齐金": "qijin", "逍金": "xiaojin", "庚金": "gengjin",
+  "正木": "zhengmu", "集木": "jimu", "角木": "jiaomu",
+  "坎水": "kanshui", "府水": "fushui", "合水": "heshui", "牝水": "pinshui", "渌水": "lushui",
+  "离火": "lihuo", "真火": "zhenhuo", "并火": "binghuo", "牡火": "muhuo", "灴火": "honghuo",
+  "艮土": "gentu", "戊土": "wutu", "宝土": "baotu", "青宣": "qingxuan",
+  "宣土": "xuantu", "归土": "guitu",
+  "保木": "baomu", "更木": "gengmu",
+  "清炁": "qingqi", "邃炁": "suiqi", "紫炁": "ziqi", "真炁": "zhenqi", "寒炁": "hanqi", "晞炁": "xiqi",
+  "瑞炁": "ruiqi", "煞炁": "shaqi", "谪炁": "zheqi", "华炁": "huaqi",
+  "上仪": "shangyi", "下仪": "xiayi",
+  "玄雷": "xuanlei", "霄雷": "xiaolei", "元雷": "yuanlei",
+  "鸺葵": "bingxiu", "上巫": "shangwu", "玉真": "yuzhen", "衡祝": "hengzhu",
+  "全丹": "quandan", "执孛": "zhibo", "修越": "zhibo",
+  "司天": "sitian", "都卫": "duwei", "身夔": "shenkui", "虹霞": "hongxia",
+  "长庚": "jiandao",
+  "渊照": null
+}

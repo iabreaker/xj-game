@@ -1,0 +1,397 @@
+/* ============================================================
+   玄鉴仙族·问道 — 全局样式（V3.2 古风明快主题）
+   玄鉴画风：宣纸为底、青玉为骨、鎏金为饰、朱砂为印
+   气质：雅、静、玄、深、游（卧游天下）
+   ============================================================ */
+:root {
+  /* —— 墨色系（文字）—— */
+  --ink: #141a18;          /* 主文字：近黑的青墨 */
+  --ink-soft: #44504a;     /* 次级文字：灰青 */
+  --ink-dim: #787367;      /* 弱化文字：灰褐 */
+
+  /* —— 纸色系（背景）—— */
+  --bg: #f1ebde;           /* 宣纸主底 */
+  --panel: #efe7d6;        /* 面板（宣纸深） */
+  --card: #fbf7ef;         /* 卡片（宣纸亮） */
+  --paper: #f1ebde;
+  --paper2: #e7decb;
+  --paper3: #fbf7ef;
+  --paper-dim: #e7decb;    /* 卡片内高光区底 */
+  --inset: #e5dbc7;        /* 内嵌凹陷（进度条/日志底） */
+  --border: rgba(34,44,39,.16);
+  --line: rgba(34,44,39,.16);
+  --line-strong: rgba(34,44,39,.30);
+
+  /* —— 玉色系（主行动色）—— */
+  --accent: #1e5f55;       /* 青玉 */
+  --accent2: #2d7b6f;      /* 青玉亮 */
+  --jade: #1e5f55;
+  --jade2: #2d7b6f;
+  --jade3: #103e39;
+
+  /* —— 金色系（点缀/贵重）—— */
+  --gold: #a98546;         /* 鎏金 */
+  --gold2: #d3b170;
+  --gold3: #80652f;
+
+  /* —— 朱砂（危险/印章）—— */
+  --red: #8d3430;
+
+  /* —— 语义色 —— */
+  --blue: #376eaa;         /* 图鉴蓝/水 */
+  --purple: #6a5a9e;       /* 奇遇黛紫/幻境 */
+  --green: #38825e;        /* 吉兆/治愈 */
+  --taixi: #5f7f76;        /* 平静/修行 */
+
+  /* —— 布局 —— */
+  --topbar-h: 56px;
+  --sidebar-w: 208px;
+  --bottomnav-h: 56px;
+
+  /* —— 山水舆图专属色 —— */
+  --map-water: #7fb0a4;
+  --map-water-deep: #4a8f83;
+  --map-mountain: #2f3a34;
+  --map-fog: #f4efe4;
+  --map-path: #8a8272;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', serif;
+  color: var(--ink);
+  line-height: 1.6;
+  user-select: none;
+  font-size: 17px;   /* V3.5：整体字号上调（原16px），小屏亦便于阅读 */
+  /* 宣纸底纹：多层 radial + linear 渐变，禁止纯色 */
+  background:
+    radial-gradient(circle at 12% 6%, rgba(255,255,255,.7), transparent 26%),
+    radial-gradient(circle at 86% 14%, rgba(95,123,109,.14), transparent 28%),
+    radial-gradient(circle at 78% 88%, rgba(168,133,70,.08), transparent 30%),
+    linear-gradient(180deg, #e9e1d0, #ded4c0 55%, #e2d9c6);
+  background-attachment: fixed;
+}
+/* 100dvh 动态视口：窗口缩放/移动端地址栏时底部导航不再被裁掉 */
+#app { width: 100vw; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+/* V2.6 BUG修复：App根节点必须有100vh+flex列布局 */
+.xuanjian-game { width: 100%; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+/* ===== 顶部状态栏 ===== */
+.topbar {
+  height: var(--topbar-h);
+  background: linear-gradient(180deg, rgba(251,247,239,.92), rgba(239,231,214,.92));
+  border-bottom: 1px solid var(--line-strong);
+  box-shadow: 0 2px 8px rgba(17,29,24,.06);
+  display: flex; align-items: center; padding: 0 10px; gap: 8px;
+  flex-shrink: 0; flex-wrap: nowrap; overflow: hidden;
+}
+.topbar .time-section { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.topbar .era { font-size: .85em; font-weight: 700; color: var(--gold3); background: rgba(168,133,70,.12); border: 1px solid rgba(168,133,70,.25); border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+.topbar .year-display { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+.topbar .year { font-size: 1.05em; font-weight: 700; color: var(--accent); }
+.topbar .season { color: var(--accent2); font-size: .95em; }
+.topbar .date { color: var(--ink-soft); font-size: .9em; }
+.topbar .timeofday { color: var(--ink-dim); font-size: .85em; }
+.topbar .festival-badge {
+  background: var(--gold); color: #fff; padding: 1px 6px;
+  border-radius: 3px; font-size: .78em; font-weight: 600; white-space: nowrap;
+}
+.topbar .speed-controls { display: flex; gap: 2px; flex-shrink: 0; align-items: center; }
+.topbar .speed-controls button {
+  background: var(--paper3); border: 1px solid var(--line); color: var(--ink-soft);
+  padding: 3px 8px; border-radius: 3px; cursor: pointer; font-size: .85em; min-width: 32px;
+}
+.topbar .speed-controls button.active { background: var(--accent); color: #fff; }
+/* V3.9：推演状态可见 —— 流动徽章 + 下一跳进度条 + 自动修炼开关 */
+.topbar .running-badge {
+  background: rgba(30,95,85,.14); border: 1px solid rgba(30,95,85,.3); color: var(--accent);
+  padding: 1px 7px; border-radius: 3px; font-size: .76em; white-space: nowrap;
+  animation: topbarBreath 1.8s ease-in-out infinite;
+}
+@keyframes topbarBreath { 0%,100% { opacity: .6; } 50% { opacity: 1; } }
+.topbar .speed-controls .auto-cult { min-width: 30px; opacity: .5; }
+.topbar .speed-controls .auto-cult.on { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.topbar .tick-track {
+  width: 44px; height: 4px; border-radius: 2px; overflow: hidden;
+  background: var(--line); margin-left: 3px;
+}
+.topbar .tick-fill { height: 100%; width: 100%; background: var(--accent); animation: tickRun 2s linear; }
+@keyframes tickRun { from { width: 0; } to { width: 100%; } }
+
+/* ===== V3.22（A4-2/A4-3）：时间流动的可见化 ===== */
+/* 档速可视化：慢 2s / 中 1s / 快 0.4s（时长由组件绑定 --tick-ms，不再写死 2s） */
+.topbar .tick-fill { animation-duration: var(--tick-ms, 2000ms); }
+.topbar .speed-controls .tier { font-size: .8em; letter-spacing: .02em; }
+/* 推演进行中：顶栏整体泛起本季色调（春青 / 夏朱 / 秋金 / 冬墨），让"时间在走"有呼吸感 */
+.topbar { transition: box-shadow .6s ease; }
+.topbar.flowing { box-shadow: inset 0 -2px 0 0 var(--season-tone, var(--accent)); }
+/* 四季色调（V3.22 A4-3）：只作强调线与色标，不改底色（守玄鉴宣纸画风） */
+:root {
+  --season-spring: #4f8f6a;   /* 春：青 */
+  --season-summer: #a3453c;   /* 夏：朱 */
+  --season-autumn: #a98546;   /* 秋：金 */
+  --season-winter: #4a5a63;   /* 冬：墨 */
+}
+@media (prefers-reduced-motion: reduce) {
+  .topbar { transition: none; }
+  .topbar .tick-fill { animation: none; }
+}
+.topbar .res-row { display: flex; gap: 8px; margin-left: auto; flex-shrink: 0; flex-wrap: nowrap; }
+.topbar .res { display: flex; align-items: center; gap: 3px; font-size: .9em; white-space: nowrap; }
+.topbar .res .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.topbar .dot.yue { background: var(--blue); }
+.topbar .dot.ling { background: var(--gold); }
+.topbar .dot.sheng { background: var(--green); }
+.topbar .ap { background: rgba(30,95,85,.12); border: 1px solid rgba(30,95,85,.22); padding: 2px 8px; border-radius: 10px; color: var(--accent); font-size: .9em; white-space: nowrap; }
+.topbar .ctrl { display: flex; gap: 4px; flex-shrink: 0; }
+.topbar .ctrl button { background: var(--paper3); color: var(--ink-soft); border: 1px solid var(--line); padding: 4px 9px; border-radius: 3px; cursor: pointer; font-size: .85em; }
+.topbar .ctrl button:hover { border-color: var(--accent); color: var(--accent); }
+
+/* V3.4（T-004）：当前主线目标常驻提示条 */
+.topbar .main-hint {
+  display: flex; align-items: center; gap: 6px;
+  max-width: 320px; min-width: 0; flex-shrink: 1;
+  background: rgba(30,95,85,.08); border: 1px solid rgba(30,95,85,.22);
+  border-radius: 10px; padding: 3px 10px; cursor: pointer; overflow: hidden;
+}
+.topbar .main-hint-label {
+  background: var(--accent); color: #fff; font-size: .78em;
+  border-radius: 3px; padding: 1px 5px; flex-shrink: 0; font-weight: 700;
+}
+.topbar .main-hint-text {
+  color: var(--accent); font-size: .85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* ===== 主体布局 ===== */
+.main { flex: 1; display: flex; overflow: hidden; min-height: 0; }
+.sidebar {
+  width: var(--sidebar-w);
+  background: linear-gradient(180deg, rgba(239,231,214,.6), rgba(231,222,203,.6));
+  border-right: 1px solid var(--line);
+  padding: 8px 6px; overflow-y: auto; flex-shrink: 0;
+}
+.sidebar h3 { color: var(--accent); font-size: .95em; margin: 8px 2px; padding-bottom: 3px; border-bottom: 1px solid var(--line); letter-spacing: .08em; }
+.sidebar button { display: block; width: 100%; text-align: left; background: transparent; color: var(--ink-soft); border: none; padding: 6px 8px; cursor: pointer; border-radius: 3px; font-size: .9em; margin-bottom: 2px; }
+.sidebar button:hover { background: rgba(30,95,85,.08); color: var(--ink); }
+.sidebar button.active { background: rgba(30,95,85,.12); color: var(--accent); }
+.sidebar .exit-item { display: flex; justify-content: space-between; }
+.sidebar .exit-cost { color: var(--ink-dim); font-size: .85em; }
+
+.content { flex: 1; padding: 16px; overflow-y: auto; min-width: 0; }
+.content h2 { color: var(--accent); margin-bottom: 8px; font-size: 1.25em; letter-spacing: .06em; }
+.content h3 { color: var(--accent2); margin: 12px 0 6px; font-size: 1.05em; }
+
+/* ===== 场景卡（绢帛叠层）===== */
+.scene-card {
+  background: rgba(255,255,255,.46);
+  border: 1px solid rgba(34,44,39,.11);
+  border-radius: 12px;
+  padding: 14px; margin-bottom: 10px;
+  box-shadow: 0 6px 18px rgba(17,29,24,.05);
+}
+.scene-desc { color: var(--ink-soft); font-size: .95em; margin: 6px 0; line-height: 1.9; }
+.scene-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.action-btn {
+  background: var(--paper3); color: var(--ink); border: 1px solid var(--line);
+  padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: .9em; white-space: nowrap;
+  transition: border-color .15s, background .15s;
+}
+.action-btn:hover { background: rgba(30,95,85,.06); border-color: var(--accent); }
+.action-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.action-btn.primary:hover { background: var(--jade3); }
+.action-btn.danger { color: var(--red); border-color: rgba(141,52,48,.4); }
+.action-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ===== 场景图片 ===== */
+.scene-image { margin-bottom: 10px; border-radius: 8px; overflow: hidden; position: relative; border: 1px solid var(--line); }
+.scene-image canvas, .scene-image img { display: block; width: 100%; height: auto; max-height: 180px; object-fit: cover; background: var(--paper2); }
+
+/* ===== NPC卡 ===== */
+.npc-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.npc-card { background: rgba(255,255,255,.46); border: 1px solid var(--line); border-radius: 10px; padding: 10px; cursor: pointer; }
+.npc-card:hover { border-color: var(--accent); }
+.npc-card.enemy { border-color: var(--red); }
+.npc-card.enemy .npc-name { color: var(--red); }
+.npc-name { color: var(--accent); font-weight: 700; font-size: 1em; }
+.npc-role { color: var(--ink-dim); font-size: .85em; }
+.npc-detail { color: var(--ink-soft); font-size: .82em; margin-top: 1px; }
+.npc-detail.gold { color: var(--gold3); }
+.npc-realm { color: var(--accent2); font-size: .9em; }
+.npc-relation { font-size: .85em; margin-top: 3px; }
+.npc-relations { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.npc-relations .rel-tag { font-size: .82em; padding: 1px 6px; border-radius: 8px; background: var(--paper-dim); color: var(--accent); border: 1px solid var(--line); }
+
+/* ===== 对话框 ===== */
+.dialogue { background: rgba(255,255,255,.46); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.dialogue .line { margin: 6px 0; font-size: .98em; }
+.dialogue .line.npc { color: var(--accent); }
+.dialogue .line.player { color: var(--accent2); text-align: right; }
+.dialogue .line.system { color: var(--ink-dim); font-style: italic; text-align: center; }
+.dialogue .options { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
+
+/* ===== 战斗界面 ===== */
+.combat { background: rgba(255,255,255,.46); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.combat .vs { display: flex; justify-content: space-between; margin-bottom: 12px; }
+.combat .side { flex: 1; text-align: center; }
+.combat .side .name { font-size: 1.05em; font-weight: 700; }
+.combat .hp-bar, .combat .mp-bar { height: 12px; background: var(--inset); border-radius: 6px; margin: 3px 0; overflow: hidden; }
+.combat .hp-fill { height: 100%; background: linear-gradient(90deg, #b04a40, var(--red)); transition: width .3s; }
+.combat .mp-fill { height: 100%; background: linear-gradient(90deg, #4a7fae, var(--blue)); transition: width .3s; }
+.combat .log { background: var(--inset); border-radius: 4px; padding: 10px; margin: 8px 0; max-height: 160px; overflow-y: auto; font-size: .9em; }
+.combat .log .entry { margin: 2px 0; color: var(--ink-soft); }
+.combat .spells { display: flex; flex-wrap: wrap; gap: 6px; }
+.combat .first-battle-tip {
+  width: 100%; background: rgba(168,133,70,.12); border: 1px solid rgba(168,133,70,.3);
+  border-radius: 6px; padding: 8px 12px; font-size: .88em; color: var(--gold3); line-height: 1.6;
+}
+
+/* ===== 修炼面板 ===== */
+.cult-panel { background: transparent; }
+.cult-bar { height: 14px; background: var(--inset); border-radius: 7px; overflow: hidden; margin: 6px 0; }
+.cult-fill { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); transition: width .3s; }
+
+/* ===== 底部导航 ===== */
+.bottom-nav {
+  height: var(--bottomnav-h);
+  background: linear-gradient(0deg, rgba(239,231,214,.94), rgba(251,247,239,.9));
+  border-top: 1px solid var(--line-strong);
+  display: flex; flex-shrink: 0;
+}
+.bottom-nav button { flex: 1; background: transparent; color: var(--ink-soft); border: none; cursor: pointer; font-size: .9em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.bottom-nav button.active { color: var(--accent); }
+.bottom-nav button:hover { background: rgba(30,95,85,.07); }
+
+/* ===== 日志面板 ===== */
+.log-panel { background: transparent; }
+.log-entry { margin: 3px 0; font-size: .9em; color: var(--ink-soft); }
+.log-entry .year { color: var(--accent); margin-right: 6px; }
+
+/* ===== Toast ===== */
+.toast-box { position: fixed; top: 62px; right: 10px; z-index: 400; max-width: 320px; }  /* V3.7：须高于 .modal(200)，否则弹窗打开时反馈被遮 */
+.toast { background: rgba(251,247,239,.96); border: 1px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 3px 0; color: var(--ink); font-size: .9em; box-shadow: 0 4px 14px rgba(17,29,24,.12); animation: fadeIn .3s; }
+@keyframes fadeIn { from { opacity: 0; transform: translateX(15px); } to { opacity: 1; transform: translateX(0); } }
+
+/* ===== 模态框 ===== */
+.modal { position: fixed; inset: 0; background: rgba(15,23,20,.56); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+.modal-card {
+  background: linear-gradient(180deg, #fbf7ef, #f1ebde);
+  border: 1px solid var(--line-strong); border-radius: 16px;
+  padding: 20px; min-width: 320px; max-width: 560px; max-height: 82vh; overflow-y: auto;
+  box-shadow: 0 24px 80px rgba(0,0,0,.28);
+}
+.modal-title { color: var(--accent); font-size: 1.05em; margin-bottom: 10px; display: flex; align-items: center; letter-spacing: .04em; }
+.modal-close { float: right; cursor: pointer; color: var(--ink-dim); font-size: 1.4em; line-height: 1; }
+.modal-message { color: var(--ink-soft); line-height: 1.85; margin: 10px 0; white-space: pre-wrap; font-size: .98em; }
+.modal-options { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+.rewards { background: var(--paper-dim); padding: 8px; border-radius: 6px; margin: 6px 0; font-size: .9em; }
+
+/* ===== 角色面板 ===== */
+.character-panel { padding-bottom: 12px; }
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: .92em; }
+.info-grid .label { color: var(--ink-dim); display: inline-block; width: 56px; }
+.info-grid .value { color: var(--ink); }
+.spell-list { display: flex; flex-direction: column; gap: 6px; }
+.spell-item { background: rgba(255,255,255,.4); border: 1px solid var(--line); padding: 8px; border-radius: 6px; }
+.spell-name { color: var(--accent); font-weight: 700; margin-right: 6px; }
+.spell-desc { color: var(--ink-soft); font-size: .9em; }
+.equip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.equip-slot { background: rgba(255,255,255,.4); border: 1px solid var(--line); border-radius: 6px; padding: 10px; text-align: center; cursor: pointer; }
+.equip-slot.empty { border-style: dashed; }
+.equip-slot:hover { border-color: var(--accent); }
+.slot-label { color: var(--ink-dim); font-size: .85em; }
+.slot-item { color: var(--accent); font-weight: 700; margin-top: 3px; }
+.dan-list { display: flex; flex-direction: column; gap: 4px; }
+.dan-item { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,.4); border: 1px solid var(--line); padding: 6px 10px; border-radius: 6px; }
+.dan-name { color: var(--accent); font-size: .92em; }
+
+/* ===== 地图视图 ===== */
+.all-scenes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; }
+.mini-scene { background: rgba(255,255,255,.46); border: 1px solid var(--line); border-radius: 6px; padding: 8px; text-align: center; cursor: pointer; }
+.mini-scene.current { border-color: var(--accent); background: rgba(30,95,85,.08); }
+.mini-scene.locked { opacity: .5; }
+.mini-scene:hover { border-color: var(--accent); }
+.mini-name { color: var(--ink); font-size: .88em; font-weight: 600; }
+.mini-type { color: var(--ink-dim); font-size: .8em; margin-top: 2px; }
+
+/* ===== 严重度标记 ===== */
+.severity-info { border-color: var(--blue); }
+.severity-good { border-color: var(--green); }
+.severity-warn { border-color: var(--gold); }
+.severity-danger { border-color: var(--red); }
+.severity-badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: .8em; margin-right: 6px; }
+
+/* ===== 滚动条 ===== */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(34,44,39,.18); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+/* ===== 响应式适配 ===== */
+@media (max-width: 768px) {
+  .topbar { flex-wrap: wrap; height: auto; padding: 6px; gap: 6px; }
+  .topbar .res-row { width: 100%; margin-left: 0; justify-content: space-around; }
+  .topbar .main-hint { display: none; }   /* 小屏隐藏主线提示条，省空间 */
+  .sidebar { width: 160px; }
+  .content { padding: 12px; }
+  .npc-list { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .sidebar { width: 132px; }
+  .content { padding: 10px; }
+  .modal-card { min-width: 0; width: 94vw; }
+  .info-grid { grid-template-columns: 1fr; }
+  .equip-grid { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   V3.5 · 可读性与小视窗适配（进入页/游戏内全局）
+   —— 目标：① 字号放大便于游玩；② 视窗变小可滑动查看压缩页面，不裁切。
+   ============================================================ */
+
+/* 1) 游戏内各面板字号上调一档 */
+.sidebar button { font-size: .96em; padding: 8px 8px; }
+.bottom-nav button { font-size: .96em; }
+.action-btn { font-size: .96em; padding: 8px 15px; }
+.npc-detail { font-size: .88em; }
+.npc-role { font-size: .9em; }
+.scene-desc { font-size: 1em; }
+.log-entry { font-size: .95em; }
+.mini-name { font-size: .92em; }
+.modal-message { font-size: 1.02em; }
+
+/* 2) 顶部状态栏：窗口变窄时可横向滑动，条目不再被裁掉 */
+@media (max-width: 900px) {
+  .topbar { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+  .topbar > * { flex-shrink: 0; }
+}
+@media (max-width: 768px) {
+  .topbar { flex-wrap: nowrap; height: var(--topbar-h); }
+  .topbar .res-row { width: auto; margin-left: auto; justify-content: flex-start; }
+}
+
+/* 3) 底部导航：超过 8 项时允许横向滑动（避免挤压成极小图标） */
+.bottom-nav { overflow-x: auto; scrollbar-width: none; }
+.bottom-nav::-webkit-scrollbar { display: none; }
+.bottom-nav button { min-width: 64px; flex: 1 0 auto; }
+
+/* 4) 内容区与侧栏：始终可纵向滚动，含触摸惯性 */
+.content, .sidebar { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* 5) 输入类控件恢复文本可选（全局 user-select:none 会妨碍复制/编辑） */
+input, textarea, select { user-select: text; }
+
+/* 6) 视窗偏矮时压缩纵向留白，保证一屏内可见主体 */
+@media (max-height: 640px) {
+  :root { --topbar-h: 48px; --bottomnav-h: 48px; }
+  .content { padding: 10px; }
+  .scene-card { padding: 10px; }
+}
+
+/* ===== V3.25（1.5 · C1）：顶栏余寿条 ===== */
+.topbar .lifespan { display: inline-flex; align-items: center; gap: 4px; font-size: .8em; color: var(--ink-dim); }
+.topbar .lifespan .ls-bar { width: 40px; height: 5px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.topbar .lifespan .ls-bar i { display: block; height: 100%; background: var(--accent2); }
+.topbar .lifespan.warn { color: var(--danger, #a33); }
+.topbar .lifespan.warn .ls-bar i { background: var(--danger, #a33); }
