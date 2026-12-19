@@ -224,3 +224,66 @@ test('错过传法现场也能从山院查看抄本，只有灵初圆满可定�
   assert.equal(p.wangyue.journey.riverBook,true);
   assert.equal(g.act('bindRiver'),false);
 });
+
+function oldEnding(route){
+  const p=trained(route);
+  play('book','dew');settle();
+  play('fire','usePill','short');settle();
+  if(route==='sky')play('release','gatherQi','release');
+  else play('gatherQi','release','gatherQi');
+  play('forge');
+  assert.equal(g.act('enterPass'),false);
+  play('after');
+  return p;
+}
+function toSiege(route){
+  const p=oldEnding(route);
+  play('enterPass',route==='sky'?'ridge':'bank');
+  assert.equal(g.act('tend'),false);
+  play(route==='sky'?'turnWind':'stillWater','tend');settle();
+  assert.equal(p.minor,1);
+  play(route==='sky'?'rescue':'repair','tend');settle();
+  assert.equal(p.minor,2);
+  play('siege');
+  return p;
+}
+for(const route of ['sky','gather','buy'])test('筑基四阶 · '+route+' · 保留旧档并从中断恢复',()=>{
+  const p=toSiege(route);
+  assert.equal(g.act('tend'),false);
+  assert.equal(g.act('sealPass'),false);
+  play('brace','drive','releaseArt');
+  assert.equal(p.wangyue.journey.pass.won,true);
+  assert.equal(g.act('siege'),false);
+  play('tend');settle();
+  assert.equal(p.minor,3);
+  assert.equal(g.act('sealPass'),false);
+  play('inscribe','tendOne');settle();
+  const stored=save();
+  play('tend');settle();
+  assert.equal(p.xw,720);
+  assert.ok(g.apply(stored).ok);
+  assert.ok(p.xw<720);
+  play('tend');settle();play('sealPass');
+  assert.deepEqual([p.realm,p.minor,p.xw,p.maxAp],[8,3,720,24]);
+  assert.equal(p.wangyue.journey.stage,'summit');
+  assert.equal(g.act('sealPass'),false);
+  assert.equal(g.act('tend'),false);
+  assert.equal(g.act('enterPass'),false);
+  const bad=save();
+  bad.player.wangyue.journey.pass.won=false;
+  assert.equal(g.apply(bad).ok,false);
+});
+test('筑基守关 · 败退保留前两阶选择，战中读档不补血，不接受越阶进度',()=>{
+  const p=toSiege('sky');
+  const bad=save();bad.player.minor=3;
+  assert.equal(g.apply(bad).ok,false);
+  const badHp=save();badHp.player.wangyue.journey.pass.battle.hp=999;
+  assert.equal(g.apply(badHp).ok,false);
+  play('drive');
+  assert.ok(p.wangyue.journey.pass.battle.hp<100);
+  for(let i=0;i<6 && p.wangyue.journey.pass.battle;i++) play('drive');
+  assert.equal(p.wangyue.journey.pass.losses,1);
+  assert.equal(p.wangyue.journey.pass.site,'ridge');
+  play('siege','brace','drive','releaseArt');
+  assert.equal(p.wangyue.journey.pass.won,true);
+});

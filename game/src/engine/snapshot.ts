@@ -67,7 +67,11 @@ export function normalizeSnapshot(raw: unknown): GameSnapshot {
 export function slotLabelOf(): string {
   const player = usePlayerStore();
   const time = useTimeStore();
-  if (player.wangyue) return `望月初修 · ${player.name} · 第${time.year}年`;
+  if (player.wangyue) {
+    const stage=player.wangyue.journey?.stage;
+    const label=stage==='summit'?'筑基巅峰':stage==='pass'?'筑基守关':player.realm===8?'仙基初成':player.realm===7?'练气行舟':'望月初修';
+    return `${label} · ${player.name} · 第${time.year}年`;
+  }
   return `${player.name} · 第${time.year}年 · ${player.realmDisplay}`;
 }
 

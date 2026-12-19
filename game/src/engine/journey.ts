@@ -1,3 +1,4 @@
+import { guardPass, type Pass } from './guard_pass';
 import { foundation, type FoundationState } from './foundation';
 import { training, type TrialState } from './trials';
 import type { Prologue } from './wangyue';
@@ -5,7 +6,8 @@ import { usePlayerStore } from '../stores/player';
 import { freshFight, moves, resolve, type Fight } from './ambush';
 import { advance, bind, books, chance, done, gain, gate, jobs, meditate, nextSeason, seasonsTo, speed, type Plan, type Player, type SeasonState } from './seasons';
 export type Journey = SeasonState & TrialState & FoundationState & {
-  stage:'ask'|'hill'|'battle'|'reward'|'home'|'training'|'forge'|'end';
+  stage:'ask'|'hill'|'battle'|'reward'|'home'|'training'|'forge'|'end'|'pass'|'summit';
+  pass?:Pass;
   turns:number; report:string; failures:number; fight?:Fight;
   fruit?:boolean; trail?:boolean; arrows?:boolean; stone?:boolean; armor?:boolean;
   outcome?:'protected'|'hurt'|'delegate'|'guard';
@@ -16,7 +18,7 @@ export function beginJourney(): Journey {
 }
 export function validJourney(j:Journey,year:number) {
   const f=j.fight;
-  return ['ask','hill','battle','reward','home','training','forge','end'].includes(j.stage)
+  return ['ask','hill','battle','reward','home','training','forge','end','pass','summit'].includes(j.stage)
     && Number.isSafeInteger(j.turns) && j.turns>=0 && year===8+Math.floor(j.turns/4)
     && Number.isSafeInteger(j.failures) && j.failures>=0
     && (!j.rounds || (Array.isArray(j.rounds) && j.rounds.every(s=>typeof s==='string')))
@@ -122,6 +124,8 @@ export function journeyView(p:Player, c:Prologue, j:Journey) {
     add('watch','守山布防','收入 8 灵石'+(j.outcome==='protected'?'，村丁代值':''),()=>deliver('watch'),j.outcome==='protected'?0:1);
     add('trade','古道带货','收入 18 灵石，含探路所得',()=>deliver('trade'),1);
     if(!p.ap)add('rest','休整一季','恢复行动力',()=>plan('rest',1));
+  }else if(j.stage==='pass'||j.stage==='summit'){
+    guardPass(p,j,{add,chapter,tell,plan});
   }else if(j.stage==='training'){
     training(p,j,{add,chapter,tell,plan});
   }else if(j.stage==='forge'||j.stage==='end'){
@@ -228,7 +232,7 @@ export function actJourney(p:Player,c:Prologue,action:string){
   if(!choice || choice.disabled) return false;
   j.report='';
   choice.run();
-  if(!j.report && !j.fight && !j.duel && !j.plan && !j.event){
+  if(!j.report && !j.fight && !j.duel && !j.pass?.battle && !j.plan && !j.event){
     j.report=choice.label+' · 已完成';
   }
   if(!c.journey) c.journey=j;

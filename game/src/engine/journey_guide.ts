@@ -22,6 +22,12 @@ export function guide(p:Player,j:Journey) {
   return ['采气',j.riverBook?'可托购两种气，或亲自备舟自采。':'天元可早成，江河须等第二十年传法。'];
 }
 export const confirmText: Record<string,string>={
+  ridge:'后山的戊土石魈会压制坎水。选定驻地后，本卷不能搬迁。',
+  bank:'渡头将迎战并火妖物。选定驻地后，本卷不能搬迁。',
+  rescue:'救回船工后，守关时将从一重蓄势开始，无法再加固外阵。',
+  repair:'守关时每次受击减伤 8，不能获得船工的开战蓄势。',
+  inscribe:'阵图会留在族学，记入本卷小传。',
+  beacon:'夜灯会留在关口，记入本卷小传。',
   guard:'留守将跳过亲自伏击，无法再领取保人战功。',
   delegate:'交由族人收尾，之后不能重打这场伏击。',
   armor:'交差时会扣 5 灵石。保护村丁不再额外消耗资源。',

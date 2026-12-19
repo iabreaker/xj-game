@@ -76,7 +76,20 @@ async function play(route){
     await sequence('forge after 标题 继续修仙');
     const expected=route==='sky'?'清元风':'浩瀚海';
     if(!document.body.innerText.includes('仙基初成 · '+expected)||byId('forge')||byId('after'))throw Error('终档不符');
-    finish('PASS '+innerWidth+'px '+route+' '+count+' clicks '+expected);
+    await sequence('enterPass '+(route==='gather'?'bank':'ridge'));
+    await click(route==='sky'?'turnWind':'stillWater');await settle();
+    await click('tend');await settle();
+    await click(route==='sky'?'rescue':'repair');
+    await click('tend');await settle();
+    await sequence('siege brace drive 标题 继续修仙 releaseArt');
+    if(byId('siege')||byId('drive'))throw Error('战斗结算异常');
+    await click('tend');await settle();
+    await click(route==='buy'?'beacon':'inscribe');
+    await click('tendOne');await settle();
+    await click('tend');await settle();
+    await sequence('sealPass 标题 继续修仙');
+    if(!document.body.innerText.includes('筑基巅峰 · 望月有守')||byId('sealPass')||byId('tend'))throw Error('筑基巅峰未保留');
+    finish('PASS 筑基巅峰 '+innerWidth+'px '+route+' '+count+' clicks '+expected);
   }catch(e){finish('FAIL '+last+' '+e.message+' '+document.body.innerText.slice(0,380));}
 }
 for(const [route,width,height] of [['sky',390,844],['gather',1366,850],['buy',360,740]]){

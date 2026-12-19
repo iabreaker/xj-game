@@ -14,6 +14,11 @@ export function foundation(p:Player,j:Journey,{add,chapter,tell,plan}:Controls){
   if(j.stage==='end'){
     chapter('仙基初成 · '+target,'山院 · 归来',
       '第'+p.year+'年，'+p.name+'以《'+book.name+'》铸就'+book.daoCn+'仙基。行动力上限 24，道统已定。仙基所系神通尚未显化。');
+    if(j.after)add('enterPass','前往议事堂','开启筑基篇 · 旧有仙基和回访记录保留',()=>{
+      j.stage='pass';
+      j.pass={losses:0};
+      tell('族中送来两封急信，请你主持一处防务。');
+    });
     if(!j.after)add('after',wind?'引风拂阵':'回潮护岸','回访旧地 · 留下筑基后第一笔记录',()=>{
       j.after=true;tell(wind?'阵旗无风自转。昔日要四人把守的阵门，今日你独自便能开合。':'江潮在石阶前分开，运送新果的小船稳稳靠岸。');
     });

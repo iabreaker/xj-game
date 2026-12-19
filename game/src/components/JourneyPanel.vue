@@ -13,13 +13,24 @@
     </div>
     <section aria-live="polite">
       <div v-if="j.task" class="ledger">
-        <template v-if="p.realm!==8">
+        <template v-if="p.realm!==8 || j.pass">
           <div class="pair"><b>{{ j.path ? books[j.path].name : '青元养轮法' }}</b><span>修为 {{ p.xw }}/{{ gate(p) }}</span></div>
           <progress :max="gate(p)" :value="p.xw" />
         </template>
         <small v-if="j.dawn && !j.path">江中清气　{{ Math.floor((j.collected||0)/2) }}/10 缕 · 已采 {{ j.collected||0 }}/20 季</small>
         <small v-if="p.year===17 && j.turns%4===3">下季黎泾山有事，行程将暂停。</small>
         <small v-if="j.plan">行程 · {{ jobs[j.plan.job] }}　剩 {{ j.plan.left }} 季</small>
+      </div>
+      <div v-if="j.pass" class="steps" aria-label="筑基进度">
+        <span v-for="(name,i) in ['安阵','救援','守关','传承']" :key="name" :class="{current:i===p.minor,complete:i<p.minor||j.stage==='summit'}">
+          {{ i<p.minor||j.stage==='summit'?'✓ ':'' }}{{ name }}
+        </span>
+      </div>
+      <div v-if="battle" class="ledger">
+        <div class="pair"><b>守关 · 第 {{ battle.round+1 }} 回合</b>蓄势 {{ battle.focus }}/2</div>
+        <div class="pair">自身 {{ battle.hp }}/100　敌方 {{ battle.enemy }}/90</div>
+        <progress :value="battle.enemy" max="90" class="enemy"/>
+        <progress :value="battle.hp" max="100"/>
       </div>
       <div v-if="j.fight" class="ledger">
         <b>长虫 {{ j.fight.snake }}/60</b>
@@ -47,6 +58,10 @@
           <b>{{ a.label }}</b><small>{{ a.hint }}</small>
         </button>
       </div>
+      <details v-if="battle?.log.length||j.pass?.record?.length">
+        <summary>守关战报 · 最近八回合</summary>
+        <p v-for="line in battle?.log ?? j.pass?.record" :key="line">{{ line }}</p>
+      </details>
       <details v-if="j.rounds?.length">
         <summary>长虫战报 · {{ j.rounds.length }} 回合</summary>
         <p v-for="line in j.rounds" :key="line">{{ line }}</p>
@@ -79,6 +94,7 @@
   </div>
 </template>
 <script setup lang="ts">
+import { ranks } from '../engine/guard_pass';
 import { actionArea, guide, confirmText } from '../engine/journey_guide';
 import { computed, ref, nextTick } from 'vue';
 import { usePlayerStore } from '../stores/player';
@@ -118,14 +134,18 @@ function select(a:Choice){
   pending.value=a;
   nextTick(()=>modal.value?.showModal());
 }
-const volume=computed(()=>p.realm===8?'仙基初成':p.realm===7?'练气行舟':'望月初修');
-const realm=computed(()=>p.realm===8?'筑基 · '+p.xianji:p.realm===7?'练气 '+(p.minor+1)+' 层':'胎息 · '+['玄景','承明','周行','青元','玉京','灵初'][p.minor]);
+const battle=computed(()=>j.value.pass?.battle);
+const volume=computed(()=>j.value.pass?'筑基守关':p.realm===8?'仙基初成':p.realm===7?'练气行舟':'望月初修');
+const realm=computed(()=>p.realm===8?'筑基'+ranks[p.minor]+' · '+p.xianji:p.realm===7?'练气 '+(p.minor+1)+' 层':'胎息 · '+['玄景','承明','周行','青元','玉京','灵初'][p.minor]);
 const home=new URL('../assets/scenes/wangyue_home.webp',import.meta.url).href;
 const river=new URL('../assets/scenes/wy_river.webp',import.meta.url).href;
 const study=new URL('../assets/scenes/wy_study.webp',import.meta.url).href;
-const scene=computed(()=>/河|江|后山|水/.test(view.value.place)?river:/静室|族库/.test(view.value.place)?study:home);
+const mountain=new URL('../assets/scenes/dali_shan.webp',import.meta.url).href;
+const scene=computed(()=>/山脊|后山/.test(view.value.place)?mountain:/河|江|水/.test(view.value.place)?river:/静室|族库/.test(view.value.place)?study:home);
 </script>
 <style scoped>
+.steps{display:flex;margin:10px 0;color:#706851;font-size:.88rem;text-align:center}
+.steps span{flex:1;padding:6px 0;border-bottom:2px solid #d6c8aa}.steps .current{background:#f4e7c8;color:#854821;border-color:#b7864a}.steps .complete{color:#21574c;border-color:#387765}
 .road{background:#fcf8ee;color:#2d382f;max-width:760px;margin:auto;min-height:100%;font-size:16px}
 header,.kit{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 5%;background:#efe8d5}
 header span{flex:1;font-size:.85em}
