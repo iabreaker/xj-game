@@ -1,7 +1,7 @@
 # 模型与开发者接手说明
 
-1. 先读 README.md 和 V0.6/README.md。以仓库内 game/ 为唯一开发工程。每轮先看 git status -sb 与 git log -5 --oneline，保留他人未提交工作。
-2. 当前 V0.6 可从拾镜走至筑基初期。先写能复现问题的测试，再改代码。新章回归同时跑 wangyue.test.mjs 和 journey.test.mjs，构建后运行 scripts/check-journey.mjs。V0.4 验收表保留作历史参考。
+1. 先读 README.md 和 V0.7/README.md，首卷至筑基初期参考 V0.6/README.md。以仓库内 game/ 为唯一开发工程。每轮先看 git status -sb 与 git log -5 --oneline，保留他人未提交工作。
+2. 当前 V0.7 可从拾镜走至筑基巅峰。保持 V0.6 回访前后存档兼容。先写能复现问题的测试，再改代码。新章回归同时跑 wangyue.test.mjs 和 journey.test.mjs，构建后运行 scripts/check-journey.mjs。V0.4 验收表保留作历史参考。
 3. 游戏规则放入可单测的 TypeScript。Vue 负责展示和派发。新存档字段在 Pinia 初始状态登记，旧档缺项须安全恢复。不要直接改审计基线或降低阈值以使检查通过。
 4. 每个独立改动提交一次，提交正文写清原因、验证命令与结果、存档影响和遗留事项。遵循 V0.4/07-版本管理与发布.md。交接时写明分支、最新 SHA、已测范围、待办与未提交改动。推送与发布按用户授权执行。
 5. 不提交依赖、构建包、个人凭据、玩家存档、小说原文及竞品程序。不要接管用户桌面。

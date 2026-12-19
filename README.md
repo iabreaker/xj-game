@@ -1,14 +1,14 @@
 # 玄鉴仙族 · 问道（xj）
 
-**V0.6 仙基初成 · Alpha 1**　[下载离线试玩包](https://github.com/iabreaker/xj-game/releases/tag/v0.6.0-alpha.1)　·　[最新开发交接](V0.6/README.md)　·　[全部提交](https://github.com/iabreaker/xj-game/commits/main/)
+**V0.7 筑基守关 · 开发预览**　[接档方法与四阶玩法](V0.7/README.md) · [开发提交](https://github.com/iabreaker/xj-game/commits/codex/journey-polish-v07/) · [V0.6 已发布版](https://github.com/iabreaker/xj-game/releases/tag/v0.6.0-alpha.1)
 
-你是望月李氏的一名旁支。十三岁那年，眉尺河畔的鱼篓里透出一线青光。入道后，在后山设伏、守山交果，选择要修的法门。你可以托人买气，也可以驾一叶小舟，守上五年，等江中清气凝成。
+望月山中，风口的阵旗被掀走了。渡头也送来半截烧焦的船桨。作为刚铸成仙基的李氏旁支，你能带走的只有一队人手。守后山，还是守江岸？
 
-**可玩终点**　练气九层圆满，领取筑基篇，铸成清元风或浩瀚海，回访山院。季度修炼会在家族大事前后停下，等你决定。关掉程序后不计现实时间。
+**可玩终点**　筑基巅峰，署名交令。旧版玩家可导入 V0.6 的 XJ1 存档，回访后从议事堂进入新卷。新角色从眉尺河拾镜开始。剧情、技能效果与数值含游戏改编。
 
 ## 试玩
 
-下载 Release 附件 `dist-offline-0.6.0-alpha.1.zip`，完整解压后打开其中的 `index.html`。请保留同目录九张 WebP 图片。GitHub 的 Source code 压缩包供开发者构建使用。
+本分支在 game 目录执行 `npm ci`、`npm run build:offline` 和 `npm run pack:offline`。完整解压 `dist-offline-0.7.0-alpha.1.zip`，打开其中的 index.html，保留同目录九张图片。V0.6 下载包止于仙基初成。
 
 - 点「开始修仙」，填名字后进入。展开「更改」可选其他出身、旧版主线或推演。完成序章后可选快速回顾。
 - 「继续修仙」进入最近存档。「存档与恢复」可指定角色或导入 XJ1 存档码。
@@ -39,7 +39,7 @@ npm run dev
 
 ## 文档导航
 
-[当前开发手册](V0.6/README.md) · [发行说明](V0.6/RELEASE.md) · [上一版试玩包](https://github.com/iabreaker/xj-game/releases/tag/v0.4.0-alpha.3)
+[V0.7 交接](V0.7/README.md) · [V0.6 路线](V0.6/README.md) · [V0.6 发行说明](V0.6/RELEASE.md) · [V0.4 试玩包](https://github.com/iabreaker/xj-game/releases/tag/v0.4.0-alpha.3)
 
 ### V0.4 历史文档
 
